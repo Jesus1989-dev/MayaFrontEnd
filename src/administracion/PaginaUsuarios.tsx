@@ -24,11 +24,22 @@ export function EstadoInsignia({ u }: { u: UsuarioPersonal }) {
     ACTIVO: ['Activo', 'exito'],
     BLOQUEADA: ['Bloqueada', 'aviso'],
     PENDIENTE: ['Sin contraseña', 'neutro'],
-    BAJA_PROGRAMADA: [`Baja · ${u.fechaBaja ? fechaCorta(u.fechaBaja) : ''}`, 'aviso'],
-    BAJA: [`Baja · ${u.fechaBaja ? fechaCorta(u.fechaBaja) : ''}`, 'neutro'],
+    BAJA_PROGRAMADA: ['Baja programada', 'aviso'],
+    BAJA: ['Baja', 'neutro'],
     VENCIDA: ['Acceso vencido', 'neutro'],
   }[u.estado]
-  return <span className={`insignia insignia--${tono}`}>{texto}</span>
+  const fecha = (u.estado === 'BAJA' || u.estado === 'BAJA_PROGRAMADA') && u.fechaBaja ? fechaCorta(u.fechaBaja) : null
+  return (
+    <span className={`insignia insignia--${tono}`} title={fecha ? `${texto} · ${fecha}` : undefined}>
+      {texto}
+      {fecha && (
+        <>
+          <br />
+          {fecha}
+        </>
+      )}
+    </span>
+  )
 }
 
 /**

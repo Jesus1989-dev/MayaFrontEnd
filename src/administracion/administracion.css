@@ -16,7 +16,8 @@
 
 .administracion__columnas {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 300px);
+  /* Como el mockup 15: la tabla ocupa lo que sobra y el alta rápida va a la derecha. */
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 280px);
   align-items: start;
   gap: 20px;
 }
@@ -57,20 +58,28 @@
   white-space: nowrap;
 }
 
+/* Anchos de las columnas cortas en Usuarios y accesos: con el alta rápida al lado, la
+   tarjeta mide ~640 px y el nombre se queda con lo que sobra. */
 .administracion__tabla--personal th:nth-child(2) {
-  width: 150px;
+  width: 112px;
 }
 
 .administracion__tabla--personal th:nth-child(3) {
-  width: 120px;
+  width: 108px;
 }
 
 .administracion__tabla--personal th:nth-child(4) {
-  width: 146px;
+  width: 120px;
 }
 
 .administracion__tabla--personal th:nth-child(5) {
-  width: 146px;
+  width: 140px;
+}
+
+/* El botón de desbloquear debe caber en la columna de acciones cuando la tabla va al lado
+   del formulario. */
+.administracion__tabla--personal .boton {
+  padding: 8px 10px;
 }
 
 .administracion__tabla .tabla__principal,
@@ -79,7 +88,9 @@
 }
 
 .administracion__tabla .insignia {
-  white-space: nowrap;
+  /* «Baja programada · 18/12/2026» no cabe en la columna estrecha: se parte en dos líneas
+     en vez de invadir la columna de acciones. */
+  white-space: normal;
 }
 
 .administracion__tabla .enlace {
@@ -275,7 +286,9 @@
   gap: 10px;
 }
 
-@media (max-width: 1380px) {
+/* El mockup 15 pone el alta rápida al lado de la tabla en escritorio (1280 px). Solo se apila
+   cuando de verdad no caben la tabla (600 px) y el formulario (280 px). */
+@media (max-width: 1240px) {
   .administracion__columnas {
     grid-template-columns: 1fr;
   }

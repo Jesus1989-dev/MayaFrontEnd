@@ -178,7 +178,9 @@ describe('Baja de personal (mockup 17)', () => {
     renderConRutas([{ path: '/', element: <PaginaBajas /> }])
     const u = userEvent.setup()
 
-    expect(await screen.findByText('Baja · 02/10/2026')).toBeInTheDocument()
+    const insignia = await screen.findByTitle('Baja · 02/10/2026')
+    expect(insignia).toHaveTextContent('Baja')
+    expect(insignia).toHaveTextContent('02/10/2026')
     expect(screen.getByRole('button', { name: 'Reactivar a Jorge Salas' })).toBeInTheDocument()
 
     await u.click(screen.getByRole('button', { name: 'Dar de baja a Dra. Patricia López' }))
