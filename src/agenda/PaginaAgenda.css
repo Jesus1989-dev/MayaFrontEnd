@@ -1,0 +1,183 @@
+.agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.agenda__cabecera {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.agenda__filtros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(170px, 220px));
+  gap: 12px;
+}
+
+.agenda__cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.horarios {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.horarios__fila {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.horarios__hora {
+  font-size: 14px;
+  color: var(--texto-tenue);
+}
+
+.horarios__ocupado {
+  padding: 10px 12px;
+  border-radius: var(--radio-control);
+  background: var(--superficie-alta);
+}
+
+.horarios__libre {
+  padding: 10px 12px;
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio-control);
+  background: transparent;
+  color: var(--texto-tenue);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.horarios__libre:hover {
+  border-color: var(--acento);
+  color: var(--texto);
+}
+
+.agenda__nueva {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.agenda__nueva h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.campo__etiqueta {
+  font-size: 14px;
+}
+
+.agenda__paciente {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+}
+
+.agenda__conflicto {
+  padding: 14px 16px;
+  border: 1px solid var(--peligro);
+  border-radius: 10px;
+  background: var(--peligro-fondo);
+}
+
+.agenda__conflicto p {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.agenda__conflicto-titulo {
+  font-weight: 600;
+  color: var(--peligro);
+}
+
+.agenda__sugerencias {
+  display: flex;
+  gap: 8px;
+}
+
+.agenda__sugerencia {
+  padding: 10px 16px;
+  border: 1px solid var(--acento);
+  border-radius: var(--radio-control);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.agenda__sugerencia:hover {
+  background: var(--acento-suave);
+}
+
+.agenda__confirmacion {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--exito);
+  border-radius: var(--radio-control);
+  background: var(--exito-fondo);
+  font-size: 14px;
+}
+
+.agenda__agendar {
+  align-self: flex-start;
+}
+
+@media (max-width: 1100px) {
+  .agenda__cuerpo {
+    grid-template-columns: 1fr;
+  }
+}
+
+.horarios__libre:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.horarios__libre:disabled:hover {
+  border-color: var(--borde);
+  color: var(--texto-tenue);
+}
+
+.agenda__terminada {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--info);
+  border-radius: var(--radio-control);
+}
+
+.agenda__terminada p {
+  margin: 0;
+}
+
+.agenda__nota {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--info);
+  border-radius: var(--radio-control);
+  font-size: 14px;
+}

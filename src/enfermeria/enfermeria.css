@@ -1,0 +1,163 @@
+.enfermeria {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1100px;
+}
+
+.enfermeria__cabecera {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.enfermeria__buscar {
+  width: 340px;
+}
+
+.tarjeta--tabla {
+  padding: 0;
+  overflow: hidden;
+}
+
+.tarjeta__titulo {
+  margin: 0;
+  padding: 18px 20px;
+  font-size: 16px;
+  font-family: var(--fuente-texto);
+  font-weight: 600;
+  border-bottom: 1px solid var(--borde);
+}
+
+.tarjeta__vacio {
+  margin: 0;
+  padding: 20px;
+  color: var(--texto-tenue);
+}
+
+.tarjeta__pie {
+  display: flex;
+  justify-content: flex-start;
+  padding: 18px 20px;
+  border-top: 1px solid var(--borde);
+}
+
+.tabla--plana {
+  border: 0;
+  border-radius: 0;
+}
+
+.tabla__principal {
+  display: block;
+}
+
+.tabla__secundario {
+  display: block;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+/* La celda sigue siendo de tabla (con display: flex perdía los bordes de la fila); los botones van en línea. */
+.tabla__acciones {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.tabla__acciones > * + * {
+  margin-left: 12px;
+}
+
+.tabla__entrada {
+  width: 110px;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+}
+
+.tabla__entrada[aria-invalid='true'] {
+  border-color: var(--peligro);
+}
+
+.fila--fuera td {
+  background: var(--peligro-fondo);
+}
+
+.valor--fuera {
+  font-weight: 600;
+  color: var(--peligro);
+}
+
+.insignia {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.insignia--aviso {
+  color: var(--aviso);
+  background: var(--aviso-fondo);
+}
+
+.insignia--exito {
+  color: var(--exito);
+  background: var(--exito-fondo);
+}
+
+.insignia--peligro {
+  color: var(--peligro);
+  background: var(--peligro-fondo);
+}
+
+.insignia--acento {
+  color: var(--enlace);
+  background: var(--acento-suave);
+}
+
+.insignia--neutro {
+  color: var(--texto-tenue);
+  background: var(--superficie-alta);
+}
+
+.aviso-error,
+.aviso-exito {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid;
+  border-radius: var(--radio-control);
+  font-size: 14px;
+}
+
+.aviso-error {
+  border-color: var(--peligro);
+  background: var(--peligro-fondo);
+}
+
+.aviso-exito {
+  border-color: var(--exito);
+  background: var(--exito-fondo);
+}
+
+.reprogramar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  flex-wrap: wrap;
+}
+
+.confirmacion__resumen {
+  padding: 12px 14px;
+  border-radius: var(--radio-control);
+  background: var(--superficie-alta);
+  color: var(--texto) !important;
+}

@@ -1,0 +1,66 @@
+.registro {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1000px;
+}
+
+.registro__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.registro__nota {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.registro__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.registro__acciones .boton--primario:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.tutor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 4px;
+}
+
+.tutor + .tutor {
+  padding-top: 20px;
+  border-top: 1px dashed var(--borde);
+}
+
+.tutor__titulo {
+  margin: 0;
+  font-size: 16px;
+}
+
+.tutor__acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.confirmacion h2 {
+  margin: 0 0 8px;
+}
+
+.confirmacion p {
+  margin: 0 0 20px;
+  color: var(--texto-tenue);
+}
+
+.confirmacion__acciones {
+  display: flex;
+  gap: 12px;
+}

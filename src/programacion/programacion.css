@@ -1,0 +1,255 @@
+/* Programar cita de estudios (mockup 05b). */
+.programacion {
+  display: grid;
+  gap: 16px;
+}
+
+.programacion .encabezado__ruta a {
+  color: inherit;
+}
+
+.programacion__paciente {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+}
+
+.programacion__nombre {
+  margin: 0 0 2px;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.programacion__datos {
+  margin: 0;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.programacion__bloque {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+
+.programacion__bloque-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.programacion__bloque-titulo h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.programacion__nota {
+  margin: 0;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.programacion__campos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.programacion__horarios {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.programacion__horarios legend {
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.programacion__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.horario {
+  min-width: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--radio-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.horario:hover:not(:disabled) {
+  border-color: var(--foco);
+}
+
+.horario--elegido {
+  border-color: var(--peligro);
+  background: var(--peligro-fondo);
+  color: var(--texto);
+}
+
+.horario:disabled {
+  border-color: transparent;
+  background: var(--superficie-alta);
+  color: var(--texto-tenue);
+  cursor: not-allowed;
+}
+
+.programacion__indicaciones {
+  padding: 12px 16px;
+  border: 1px solid var(--aviso-borde);
+  border-radius: var(--radio-control);
+  background: var(--aviso-fondo);
+}
+
+.programacion__indicaciones p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.programacion__indicaciones-titulo {
+  margin-bottom: 2px !important;
+  font-weight: 600;
+  color: var(--aviso);
+}
+
+.programacion__estados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.programacion__estado {
+  padding: 12px 16px;
+  border: 1px solid;
+  border-radius: var(--radio-control);
+}
+
+.programacion__estado p,
+.programacion__estado ul {
+  margin: 0;
+  font-size: 13px;
+}
+
+.programacion__estado ul {
+  margin-top: 6px;
+  padding-left: 18px;
+}
+
+.programacion__estado--error {
+  border-color: var(--peligro-borde);
+  background: var(--peligro-fondo);
+}
+
+.programacion__estado--exito {
+  border-color: var(--exito-borde);
+  background: var(--exito-fondo);
+}
+
+.programacion__estado-titulo {
+  margin-bottom: 2px !important;
+  font-weight: 600;
+}
+
+.programacion__estado--error .programacion__estado-titulo {
+  color: var(--peligro);
+}
+
+.programacion__estado--exito .programacion__estado-titulo {
+  color: var(--exito);
+}
+
+.programacion__estado-acciones {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.programacion__estado-texto {
+  display: block;
+}
+
+.programacion__estado-texto--aviso {
+  color: var(--aviso);
+}
+
+.programacion__estado-texto--exito {
+  color: var(--exito);
+}
+
+.programacion__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+}
+
+.programacion__pie p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-tenue);
+}
+
+.programacion__acciones {
+  display: flex;
+  gap: 10px;
+}
+
+@media (max-width: 700px) {
+  .programacion__campos {
+    grid-template-columns: 1fr;
+  }
+
+  .programacion__pie {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Estudio que regresó porque no procedió (laboratorio o imagen): recepción lo reprograma. */
+.programacion__no-procedio {
+  color: var(--aviso);
+}
+
+/* "Se agrupan en una sola toma" (mockup 01 del módulo 3): nota informativa en azul. */
+.programacion__agrupa {
+  padding: 12px 16px;
+  border: 1px solid var(--info-borde);
+  border-radius: var(--radio-control);
+  background: var(--info-fondo);
+}
+
+.programacion__agrupa p {
+  margin: 0;
+}
+
+.programacion__agrupa-titulo {
+  color: var(--info);
+  font-weight: 600;
+}
+
+/* Agenda de estudios: navegación por día. */
+.agenda-estudios__dia {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.agenda-estudios__fecha {
+  margin: 0;
+}

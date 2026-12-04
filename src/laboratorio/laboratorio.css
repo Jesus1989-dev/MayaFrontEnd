@@ -1,0 +1,162 @@
+.laboratorio__encabezado {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.laboratorio__busqueda {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.laboratorio__busqueda .campo span {
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.laboratorio__busqueda input {
+  min-width: 260px;
+}
+
+.muestra {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 960px;
+}
+
+.muestra__seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.muestra__seccion p,
+.muestra__seccion h2 {
+  margin: 0;
+}
+
+.muestra__acciones,
+.muestra__pie {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.muestra__pie .nota__pie {
+  margin-right: auto;
+}
+
+/* Avance de la muestra en cuatro pasos */
+.avance {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.avance__paso {
+  padding: 10px 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.avance__paso--hecho {
+  border-color: var(--exito);
+  background: var(--exito-fondo);
+  color: var(--exito);
+}
+
+.avance__paso--actual {
+  border-color: var(--acento);
+  background: var(--acento-suave);
+  color: var(--texto);
+}
+
+/* Banda de aviso con acción a la derecha (analizador, reactivos) */
+.banda {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+}
+
+.banda p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.banda--aviso {
+  border-color: var(--aviso);
+  background: var(--aviso-fondo);
+}
+
+.banda--info {
+  border-color: var(--info-borde);
+  background: var(--info-fondo);
+}
+
+.banda__titulo {
+  font-weight: 600;
+  color: var(--aviso);
+}
+
+.banda--info .banda__titulo {
+  color: var(--info);
+}
+
+.fila--fuera {
+  background: var(--peligro-fondo);
+}
+
+.valor--fuera {
+  font-weight: 600;
+  color: var(--peligro);
+}
+
+.insignia--peligro {
+  color: var(--peligro);
+  background: var(--peligro-fondo);
+  margin-left: 8px;
+}
+
+td > .insignia--peligro:only-child {
+  margin-left: 0;
+}
+
+.muestra__foto {
+  margin-top: 10px;
+}
+
+/* Fila resaltada de "Confirmar llegada" (mockup 05): el siguiente paciente por llegar. */
+.fila--destacada {
+  background: var(--acento-suave);
+}
+
+/* Muestra pendiente (mockup 09): "Procede estudio" / "No procede estudio". */
+.decision {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 14px;
+}
+
+.muestra__seccion--aviso {
+  border-color: var(--aviso);
+}
+
+.muestra__seccion--aviso .banda__titulo {
+  margin: 0;
+  color: var(--aviso);
+  font-weight: 600;
+}

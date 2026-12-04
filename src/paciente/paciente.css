@@ -1,0 +1,426 @@
+/* Portal del paciente (Módulo 4): diseño para celular primero (mockups de 390 px); en pantallas grandes se centra. */
+
+/* En el portal el cuerpo va a 16/24 (Manual, escala de la interfaz) */
+.portal {
+  font-size: 16px;
+  line-height: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 20px 20px calc(28px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+.portal--acceso {
+  gap: 14px;
+}
+
+.portal__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.portal__cabecera a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.portal__usuario {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  color: var(--texto-tenue);
+  font-size: 14px;
+}
+
+.portal__usuario p {
+  margin: 0;
+}
+
+.portal__acciones {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.portal__campana {
+  position: relative;
+  display: inline-flex;
+  color: var(--texto);
+}
+
+.portal__contador {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--acento);
+  color: var(--texto-sobre-acento);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
+.portal__contenido,
+.portal__pila {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Marca (recuadro oscuro con la barra morada, como el mockup) */
+.portal-marca {
+  align-self: flex-start;
+}
+
+/* Textos */
+.portal__titulo {
+  margin: 8px 0 0;
+  font-size: 28px;
+  font-weight: 500;
+}
+
+.portal__subtitulo {
+  margin: 0;
+  font-size: 14px;
+  color: var(--texto-tenue);
+}
+
+.portal__seccion {
+  margin: 6px 0 0;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.portal__etiqueta {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-tenue);
+}
+
+.portal__etiqueta--acento {
+  color: var(--enlace);
+}
+
+.portal__pie {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--texto-tenue);
+}
+
+.portal__pie a {
+  color: var(--enlace);
+}
+
+/* Formularios */
+.portal__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.portal__casilla {
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.portal__boton {
+  width: 100%;
+  min-height: 46px;
+  justify-content: center;
+}
+
+.boton--contorno {
+  border: 1px solid var(--acento);
+  background: transparent;
+  color: var(--texto);
+}
+
+/* Avisos */
+.portal__alerta,
+.portal__exito {
+  padding: 12px 16px;
+  border: 1px solid var(--peligro);
+  border-radius: var(--radio-control);
+  background: var(--peligro-fondo);
+  font-size: 14px;
+}
+
+.portal__exito {
+  border-color: var(--exito);
+  background: var(--exito-fondo);
+}
+
+.portal__alerta p,
+.portal__exito p {
+  margin: 0;
+}
+
+.portal__alerta-titulo {
+  color: var(--peligro);
+  font-weight: 600;
+}
+
+.portal__exito-titulo {
+  color: var(--exito);
+  font-weight: 600;
+}
+
+.portal__nota-tutor {
+  padding: 12px 16px;
+  border: 1px solid var(--info);
+  border-radius: var(--radio-tarjeta);
+  background: var(--info-fondo);
+  font-size: 14px;
+}
+
+.portal__nota-tutor p {
+  margin: 0;
+}
+
+.portal__nota-titulo {
+  color: var(--info);
+  font-weight: 600;
+}
+
+/* Tarjetas */
+.portal-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--superficie);
+}
+
+.portal-tarjeta--pendiente {
+  border-style: dashed;
+}
+
+.cita__fecha {
+  margin: 0;
+  font-size: 19px;
+}
+
+.cita__acciones {
+  display: flex;
+  gap: 10px;
+}
+
+.cita__acciones .boton--contorno {
+  flex: 1;
+  justify-content: center;
+}
+
+.cita__campana {
+  width: 50px;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.resultado-portal__cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.resultado-portal__cabecera h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.estado {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.estado--disponible {
+  color: var(--exito);
+}
+
+.estado--proceso {
+  color: var(--aviso);
+}
+
+/* "Ver expediente de" (mockup 10b) */
+.selector {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.selector__opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.selector__opcion--activa {
+  border-color: var(--acento);
+  background: var(--acento-suave);
+}
+
+.selector__avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--superficie-alta);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.selector__opcion--activa .selector__avatar {
+  background: var(--acento);
+  color: var(--texto-sobre-acento);
+}
+
+.selector__nombre {
+  display: block;
+  font-weight: 600;
+}
+
+.selector__detalle {
+  display: block;
+  font-size: 12px;
+  color: var(--texto-tenue);
+}
+
+/* Hoja inferior "Agregar al calendario" (mockup 20) */
+.hoja__fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--velo);
+}
+
+.hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 480px;
+  padding: 12px 18px calc(22px + env(safe-area-inset-bottom));
+  border: 1px solid var(--borde);
+  border-radius: 20px 20px 0 0;
+  background: var(--superficie);
+  box-sizing: border-box;
+}
+
+.hoja h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.hoja__asa {
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--texto-tenue);
+}
+
+.hoja .enlace {
+  align-self: center;
+}
+
+/* Notificaciones (mockup 19) */
+.aviso-portal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--borde);
+  border-radius: 18px;
+  background: var(--superficie);
+}
+
+.aviso-portal--nuevo {
+  border-color: var(--acento);
+}
+
+.aviso-portal h3,
+.aviso-portal p {
+  margin: 0;
+}
+
+.aviso-portal h3 {
+  font-size: 16px;
+}
+
+.aviso-portal__cabecera {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.aviso-portal__app {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto-tenue);
+}
+
+.aviso-portal__icono {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--acento);
+  color: var(--texto-sobre-acento);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.aviso-portal__acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.aviso-portal__acciones .boton {
+  justify-content: center;
+}
+
+.preferencia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}

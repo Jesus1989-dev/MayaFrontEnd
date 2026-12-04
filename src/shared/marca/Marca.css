@@ -1,0 +1,22 @@
+/* La firma escala en proporción: solo se fija el ancho. Tamaños mínimos del manual (sección 04). */
+.marca-maya {
+  display: block;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.marca-maya--horizontal {
+  min-width: 420px;
+}
+
+.marca-maya--compacta {
+  min-width: 120px;
+}
+
+.marca-maya--isotipo {
+  min-width: 40px;
+}
+
+.marca-maya--isotipo-reducido {
+  min-width: 16px;
+}

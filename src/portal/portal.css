@@ -1,0 +1,62 @@
+.portal {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 960px;
+}
+
+.portal p {
+  margin: 0;
+}
+
+.portal__general,
+.portal__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.portal__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.portal__tarjeta .seccion__titulo {
+  margin: 0;
+}
+
+.portal__items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portal__item {
+  padding: 10px 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+}
+
+.portal__estado {
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.portal__estado--visible {
+  color: var(--exito);
+}
+
+.portal__pie {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.portal__pie .nota__pie {
+  margin-right: auto;
+}

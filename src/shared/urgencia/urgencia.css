@@ -1,0 +1,44 @@
+/* Prioridad urgente con su motivo: visible en recepción, laboratorio e imagenología (mockup 11). */
+.urgencia {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.urgencia--en-linea {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.urgencia__motivo {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--peligro);
+  max-width: 32ch;
+}
+
+.urgencia--en-linea .urgencia__motivo {
+  max-width: none;
+}
+
+.banda-urgencia {
+  border: 1px solid var(--peligro-borde);
+  background: var(--peligro-fondo);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.banda-urgencia p {
+  margin: 0;
+}
+
+.banda-urgencia__titulo {
+  color: var(--peligro);
+  font-weight: 600;
+  margin-bottom: 2px !important;
+}

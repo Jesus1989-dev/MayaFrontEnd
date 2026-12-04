@@ -1,0 +1,36 @@
+.estado-error {
+  max-width: 420px;
+  padding: 20px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--superficie);
+}
+
+.estado-error--peligro { border-color: var(--peligro); }
+.estado-error--aviso { border-color: var(--aviso); }
+.estado-error--info { border-color: var(--info); }
+
+.estado-error__etiqueta {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.estado-error--peligro .estado-error__etiqueta { color: var(--peligro); }
+.estado-error--aviso .estado-error__etiqueta { color: var(--aviso); }
+.estado-error--info .estado-error__etiqueta { color: var(--info); }
+
+.estado-error__titulo {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.estado-error__texto {
+  margin: 0 0 16px;
+  color: var(--texto-tenue);
+}
+
+.estado-error--neutro { border-color: var(--texto-tenue); }
+.estado-error--neutro .estado-error__etiqueta { color: var(--texto-tenue); }

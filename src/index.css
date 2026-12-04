@@ -1,0 +1,345 @@
+/* Estilos globales de MAYA según el Manual de identidad. Tokens en shared/estilos/tokens.css. */
+@import '@fontsource/montserrat/latin-500.css';
+@import '@fontsource/montserrat/latin-600.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import './shared/estilos/tokens.css';
+
+:root {
+  font-family: var(--fuente-texto);
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+/* Títulos en Montserrat 600 (Título 1: 28/34, Título 2: 22/28); el Título 3 va en Inter 600 18/24 */
+h1,
+h2 {
+  font-family: var(--fuente-titulos);
+  font-weight: 600;
+}
+
+h3 {
+  font-family: var(--fuente-texto);
+  font-weight: 600;
+}
+
+.boton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radio-control);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--duracion-corta) var(--curva), border-color var(--duracion-corta) var(--curva);
+}
+
+.boton--primario {
+  color: var(--texto-sobre-acento);
+  background: var(--acento);
+}
+
+.boton--primario:hover {
+  background: var(--acento-hover);
+}
+
+.boton--secundario {
+  color: var(--texto);
+  background: transparent;
+  border-color: var(--borde-campo);
+}
+
+.boton--secundario:hover {
+  background: var(--superficie-alta);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo label {
+  font-size: 14px;
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+  padding: 12px;
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+}
+
+.campo [aria-invalid='true'] {
+  border-color: var(--peligro);
+}
+
+.campo__error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--peligro);
+}
+
+/* Encabezado de pantalla: ruta, título y subtítulo */
+.encabezado__ruta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.encabezado h1 {
+  margin: 2px 0 4px;
+  font-size: 28px;
+  line-height: 34px;
+}
+
+.encabezado__subtitulo {
+  margin: 0;
+  color: var(--texto-tenue);
+}
+
+.tarjeta {
+  padding: 24px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--superficie);
+}
+
+/* Secciones de formulario en rejilla de 3 columnas, como en los mockups */
+.seccion {
+  margin: 0;
+  padding: 0 0 20px;
+  border: 0;
+  border-bottom: 1px solid var(--borde);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.seccion + .seccion {
+  padding-top: 20px;
+}
+
+.seccion__titulo {
+  padding: 0;
+  font-family: var(--fuente-texto);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.seccion__nota,
+.seccion__chip,
+.seccion__inactiva {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.seccion__inactiva {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio-control);
+}
+
+.chip {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--superficie-alta);
+  color: var(--texto);
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.rejilla__doble {
+  grid-column: span 2;
+}
+
+.campo__aviso {
+  margin: 0;
+  font-size: 13px;
+  color: var(--aviso);
+}
+
+.entrada--ambar {
+  border-color: var(--aviso) !important;
+}
+
+.campo input[readonly] {
+  color: var(--texto-tenue);
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.casilla input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--acento);
+}
+
+.campo-archivo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio-control);
+}
+
+.campo-archivo__descripcion,
+.campo-archivo__estado {
+  margin: 0;
+  font-size: 14px;
+}
+
+.campo-archivo__estado {
+  color: var(--exito);
+}
+
+.enlace {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--enlace);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.enlace:hover {
+  text-decoration: underline;
+}
+
+/* Avisos (banners) */
+.aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border: 1px solid;
+  border-radius: 10px;
+}
+
+.aviso--ambar {
+  border-color: var(--aviso);
+  background: var(--aviso-fondo);
+}
+
+.aviso__titulo {
+  margin: 0 0 2px;
+  font-weight: 600;
+  color: var(--aviso);
+}
+
+.aviso__texto {
+  margin: 0;
+  font-size: 14px;
+}
+
+.aviso__acciones {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  overflow: hidden;
+  background: var(--superficie);
+}
+
+.tabla th {
+  padding: 14px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--texto-tenue);
+  border-bottom: 1px solid var(--borde);
+}
+
+.tabla td {
+  padding: 14px 16px;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--borde);
+}
+
+.tabla tr:last-child td {
+  border-bottom: 0;
+}
+
+.tabla__mono,
+.dato {
+  font-family: var(--fuente-datos);
+  font-size: 13px;
+}
+
+.cargando {
+  padding: 40px;
+  color: var(--texto-tenue);
+}
+
+/* El foco siempre se ve: anillo de 2 px separado 2 px del control */
+:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+/* Alto contraste: las etiquetas de estado llevan contorno, no solo fondo */
+:root[data-tema='alto-contraste'] .insignia,
+:root[data-tema='alto-contraste'] .resultado,
+:root[data-tema='alto-contraste'] .chip {
+  border: 1px solid currentColor;
+}
+
+@media (prefers-contrast: more) {
+  :root:not([data-tema]) .insignia,
+  :root:not([data-tema]) .resultado,
+  :root:not([data-tema]) .chip {
+    border: 1px solid currentColor;
+  }
+}

@@ -1,0 +1,344 @@
+/* ---- Recepción de gabinete (mockup 07) ---- */
+
+.fila--duplicado {
+  background: var(--aviso-fondo);
+}
+
+.duplicado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.duplicado p {
+  margin: 0;
+  max-width: 620px;
+}
+
+.duplicado__acciones {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* ---- Estudio: visor e informe a pantalla completa (mockup 08) ---- */
+
+.estudio {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--fondo-lateral);
+}
+
+.estudio__cabecera {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 28px;
+  padding: 18px 24px;
+}
+
+.estudio__titulo h1 {
+  margin: 0;
+  font-family: var(--fuente-texto);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.estudio__titulo p,
+.estudio__usuario p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.estudio__usuario {
+  text-align: right;
+  font-size: 13px;
+}
+
+.estudio__usuario a {
+  color: var(--enlace);
+}
+
+.estudio__cuerpo {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+}
+
+.estudio__visor {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 16px 16px;
+}
+
+.estudio__sin-imagenes {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  margin: 0;
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  color: var(--texto-tenue);
+}
+
+/* Visor */
+
+.visor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+}
+
+.visor__barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.visor__herramientas {
+  display: flex;
+  gap: 6px;
+}
+
+.visor__herramienta {
+  padding: 12px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.visor__herramienta--activa {
+  border-color: var(--acento);
+  background: var(--acento-suave);
+}
+
+.visor__posicion {
+  margin: 0;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.visor__cuerpo {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 12px;
+  flex: 1;
+  min-height: 560px;
+}
+
+.visor__miniaturas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.visor__miniatura {
+  display: block;
+  width: 88px;
+  height: 72px;
+  padding: 0;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  overflow: hidden;
+  background: var(--visor-fondo);
+  cursor: pointer;
+}
+
+.visor__miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.visor__miniatura--activa {
+  border: 2px solid var(--acento);
+}
+
+.visor__area {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--radio-control);
+  background: var(--visor-fondo);
+  touch-action: none;
+  user-select: none;
+}
+
+.visor__area:focus-visible {
+  outline: 2px solid var(--acento);
+}
+
+.visor__area--acercar {
+  cursor: zoom-in;
+}
+
+.visor__area--desplazar {
+  cursor: grab;
+}
+
+.visor__area--brillo {
+  cursor: ns-resize;
+}
+
+.visor__area--medir {
+  cursor: crosshair;
+}
+
+.visor__imagen {
+  max-width: 100%;
+  max-height: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.visor__medicion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.visor__medicion line {
+  stroke: var(--visor-medicion);
+  stroke-width: 2;
+}
+
+.visor__medicion circle {
+  fill: var(--visor-medicion);
+}
+
+.visor__rotulo,
+.visor__nota,
+.visor__medida {
+  position: absolute;
+  left: 12px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-tenue);
+}
+
+.visor__rotulo {
+  top: 10px;
+}
+
+.visor__nota {
+  bottom: 10px;
+}
+
+.visor__medida {
+  top: 30px;
+  color: var(--visor-medicion);
+  font-weight: 600;
+}
+
+/* Informe */
+
+.informe {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  background: var(--superficie);
+}
+
+.informe h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.informe__subtitulo {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.informe__texto {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.informe textarea {
+  resize: vertical;
+}
+
+.informe__alterno {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--peligro);
+  border-radius: var(--radio-control);
+  background: var(--peligro-fondo);
+}
+
+.informe__alterno p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.informe__alterno-titulo {
+  color: var(--peligro);
+  font-weight: 600;
+  font-size: 14px !important;
+}
+
+.informe__acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.informe__acciones .boton {
+  justify-content: center;
+}
+
+@media (max-width: 1100px) {
+  .estudio__cuerpo {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tabla--gabinete td:nth-child(1),
+.tabla--gabinete td:nth-child(4) {
+  white-space: nowrap;
+}
+
+/* "No procede estudio" del especialista: mismo formato que en laboratorio (audio del 01/12). */
+.no-procede {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.no-procede__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.no-procede__cabecera .decision {
+  margin: 0;
+}
+
+/* Mockup 05 del módulo 3: un solo botón, "Firmar informe", a todo lo ancho. */
+.informe__firmar {
+  width: 100%;
+}

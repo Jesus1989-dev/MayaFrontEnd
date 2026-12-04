@@ -1,0 +1,219 @@
+/*
+ * Tokens de color, tipografía y movimiento del Manual de identidad MAYA (secciones 08, 09 y 11).
+ * Tres modos validados para WCAG 2.2 AA:
+ *   - oscuro (principal): sin atributo o data-tema="oscuro";
+ *   - claro: data-tema="claro" (Configuración › Apariencia, para áreas con mucha luz);
+ *   - alto contraste: data-tema="alto-contraste", o automático si el sistema pide prefers-contrast: more
+ *     y la persona no eligió otro modo.
+ * La aplicación no usa colores sueltos: todo sale de aquí.
+ */
+
+:root {
+  /* Marca */
+  --obsidiana: #0b0b10;
+  --plata: #c9cdd3;
+  --grafito: #2b2e36;
+  --violeta: #7c3aed;
+  --violeta-claro: #b39dfa;
+  --violeta-profundo: #5b21b6;
+
+  /* Semánticos · modo oscuro */
+  --fondo: #0b0b10;
+  --fondo-lateral: #08080c;
+  --superficie: #131318;
+  --superficie-alta: #1b1b22;
+  --superficie-activa: #1d1631;
+  --borde: #26262e;
+  --borde-campo: #6e717e;
+  --texto: #edeef2;
+  --texto-tenue: #9497a3;
+  --texto-activo: #ffffff;
+  --foco: #b39dfa;
+  --enlace: #b39dfa;
+
+  --acento: #7c3aed;
+  --acento-hover: #6d28d9;
+  --acento-suave: var(--superficie-activa);
+  --texto-sobre-acento: #ffffff;
+
+  /* Estados: siempre con texto o símbolo, nunca como decoración */
+  --exito: #4ad3a0;
+  --exito-fondo: #0d1c18;
+  --exito-borde: #1f5c46;
+  --aviso: #f2c14e;
+  --aviso-fondo: #1f1a0b;
+  --aviso-borde: #5c4a17;
+  --peligro: #f47c7c;
+  --peligro-fondo: #1c1114;
+  --peligro-borde: #5c2a30;
+  --peligro-solido: #b42318;
+  --peligro-solido-hover: #912018;
+  --texto-sobre-peligro: #ffffff;
+  --info: #8ab8f2;
+  --info-fondo: #0f1624;
+  --info-borde: #2a4466;
+
+  /* Firma: plata y violeta sobre obsidiana */
+  --marca-letras: var(--plata);
+  --marca-acento: var(--violeta);
+  --marca-descriptor: #9497a3;
+
+  /* Velo de diálogos y visor de imágenes (siempre oscuro, como en el PACS) */
+  --velo: rgb(0 0 0 / 0.65);
+  --visor-fondo: #0b0b0d;
+  --visor-medicion: #f2c14e;
+
+  /* Tipografía: Montserrat para títulos, Inter para leer, IBM Plex Mono para datos clínicos */
+  --fuente-titulos: 'Montserrat', Arial, sans-serif;
+  --fuente-texto: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --fuente-datos: 'IBM Plex Mono', Consolas, ui-monospace, monospace;
+
+  /* Movimiento: 120, 200 o 320 ms con la curva del manual */
+  --curva: cubic-bezier(0.2, 0, 0, 1);
+  --duracion-corta: 120ms;
+  --duracion-media: 200ms;
+  --duracion-larga: 320ms;
+
+  --radio-control: 8px;
+  --radio-tarjeta: 14px;
+
+  color-scheme: dark;
+}
+
+/* Modo claro: grafito y violeta sobre blanco */
+:root[data-tema='claro'] {
+  --fondo: #f6f6f9;
+  --fondo-lateral: #ffffff;
+  --superficie: #ffffff;
+  --superficie-alta: #f0f0f4;
+  --superficie-activa: #efe9fe;
+  --borde: #e2e3e9;
+  --borde-campo: #8a8d99;
+  --texto: #15161b;
+  --texto-tenue: #5b5e6b;
+  --texto-activo: #5b21b6;
+  --foco: #7c3aed;
+  --enlace: #5b21b6;
+
+  --acento: #7c3aed;
+  --acento-hover: #6d28d9;
+  --texto-sobre-acento: #ffffff;
+
+  --exito: #137049;
+  --exito-fondo: #e9f7f0;
+  --exito-borde: #a6dcc3;
+  --aviso: #7a4f00;
+  --aviso-fondo: #fff6e0;
+  --aviso-borde: #f0d189;
+  --peligro: #b42318;
+  --peligro-fondo: #fef0ee;
+  --peligro-borde: #f3b8b1;
+  --peligro-solido: #b42318;
+  --peligro-solido-hover: #912018;
+  --texto-sobre-peligro: #ffffff;
+  --info: #1d5aa6;
+  --info-fondo: #eef4fd;
+  --info-borde: #b4cdf0;
+
+  --marca-letras: var(--grafito);
+  --marca-acento: var(--violeta);
+  --marca-descriptor: #5b5e6b;
+
+  --velo: rgb(21 22 27 / 0.45);
+
+  color-scheme: light;
+}
+
+/* Alto contraste: negro, blanco y firma en una tinta blanca */
+:root[data-tema='alto-contraste'] {
+  --fondo: #000000;
+  --fondo-lateral: #000000;
+  --superficie: #000000;
+  --superficie-alta: #0d0d0d;
+  --superficie-activa: #ffffff;
+  --borde: #ffffff;
+  --borde-campo: #ffffff;
+  --texto: #ffffff;
+  --texto-tenue: #e6e6e6;
+  --texto-activo: #000000;
+  --foco: #ffffff;
+  --enlace: #d9ccff;
+
+  --acento: #b39dfa;
+  --acento-hover: #c9b8fc;
+  --texto-sobre-acento: #000000;
+
+  --exito: #7cffb8;
+  --exito-fondo: #000000;
+  --exito-borde: #7cffb8;
+  --aviso: #ffe27a;
+  --aviso-fondo: #000000;
+  --aviso-borde: #ffe27a;
+  --peligro: #ff9c9c;
+  --peligro-fondo: #000000;
+  --peligro-borde: #ff9c9c;
+  --peligro-solido: #ff9c9c;
+  --peligro-solido-hover: #ffb8b8;
+  --texto-sobre-peligro: #000000;
+  --info: #a9d1ff;
+  --info-fondo: #000000;
+  --info-borde: #a9d1ff;
+
+  --marca-letras: #ffffff;
+  --marca-acento: #ffffff;
+  --marca-descriptor: #ffffff;
+
+  --velo: rgb(0 0 0 / 0.85);
+
+  color-scheme: dark;
+}
+
+@media (prefers-contrast: more) {
+  :root:not([data-tema]) {
+    --fondo: #000000;
+    --fondo-lateral: #000000;
+    --superficie: #000000;
+    --superficie-alta: #0d0d0d;
+    --superficie-activa: #ffffff;
+    --borde: #ffffff;
+    --borde-campo: #ffffff;
+    --texto: #ffffff;
+    --texto-tenue: #e6e6e6;
+    --texto-activo: #000000;
+    --foco: #ffffff;
+    --enlace: #d9ccff;
+    --acento: #b39dfa;
+    --acento-hover: #c9b8fc;
+    --texto-sobre-acento: #000000;
+    --exito: #7cffb8;
+    --exito-fondo: #000000;
+    --exito-borde: #7cffb8;
+    --aviso: #ffe27a;
+    --aviso-fondo: #000000;
+    --aviso-borde: #ffe27a;
+    --peligro: #ff9c9c;
+    --peligro-fondo: #000000;
+    --peligro-borde: #ff9c9c;
+    --peligro-solido: #ff9c9c;
+    --peligro-solido-hover: #ffb8b8;
+    --texto-sobre-peligro: #000000;
+    --info: #a9d1ff;
+    --info-fondo: #000000;
+    --info-borde: #a9d1ff;
+    --marca-letras: #ffffff;
+    --marca-acento: #ffffff;
+    --marca-descriptor: #ffffff;
+    --velo: rgb(0 0 0 / 0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

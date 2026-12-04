@@ -1,0 +1,11 @@
+# Normaliza los finales de línea para que el repositorio se vea igual en Windows, macOS y Linux.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary

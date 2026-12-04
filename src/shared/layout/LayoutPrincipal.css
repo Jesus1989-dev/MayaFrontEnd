@@ -1,0 +1,125 @@
+.layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100vh;
+}
+
+.layout__lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 28px 16px 16px;
+  background: var(--fondo-lateral);
+  border-right: 1px solid var(--borde);
+}
+
+.layout__contenido {
+  padding: 32px 40px;
+  min-width: 0;
+}
+
+.layout__marca {
+  padding: 0 8px;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.menu__opcion {
+  padding: 12px;
+  border-radius: 8px;
+  color: var(--texto-tenue);
+  text-decoration: none;
+  transition: background-color var(--duracion-corta) var(--curva), color var(--duracion-corta) var(--curva);
+}
+
+.menu__opcion:hover {
+  color: var(--texto);
+  background: var(--superficie);
+}
+
+.menu__opcion[aria-current='page'] {
+  color: var(--texto-activo);
+  font-weight: 600;
+  background: var(--acento-suave);
+}
+
+.tarjeta-usuario {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--superficie);
+}
+
+.tarjeta-usuario__nombre {
+  margin: 0;
+  font-weight: 600;
+}
+
+.tarjeta-usuario__rol {
+  margin: 0;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.tarjeta-usuario__salir {
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto-tenue);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tarjeta-usuario__salir:hover {
+  color: var(--texto);
+}
+
+.tarjeta-usuario__apariencia {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--texto-tenue);
+}
+
+.tarjeta-usuario__apariencia select {
+  padding: 6px 8px;
+  border: 1px solid var(--borde-campo);
+  border-radius: 6px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+}
+
+/* El contenido se reacomoda sin desplazamiento horizontal desde 320 px (Manual, accesibilidad) */
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .layout__lateral {
+    gap: 16px;
+    padding: 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--borde);
+  }
+
+  .menu {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .layout__contenido {
+    padding: 24px 16px;
+  }
+}

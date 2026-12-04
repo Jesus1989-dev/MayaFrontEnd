@@ -1,0 +1,335 @@
+.consulta {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1200px;
+}
+
+.cabecera-paciente {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+}
+
+.cabecera-paciente h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.cabecera-paciente__subtitulo {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--texto-tenue);
+}
+
+.cabecera-paciente__foto {
+  margin-top: 10px;
+}
+
+.cabecera-paciente__insignias {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.cabecera-paciente__alergia {
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cabecera-paciente__alergia:disabled {
+  cursor: default;
+}
+
+.cabecera-paciente__alergias {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.cabecera-paciente__alergias input {
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+}
+
+.consulta__cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+.consulta__lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.nota {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.nota h2,
+.lateral h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.lateral__descripcion {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.lateral__accion {
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.nota__resultados {
+  align-self: flex-start;
+}
+
+.nota__acciones,
+.nota__confirmar,
+.adenda-form__acciones {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.nota__confirmar {
+  padding: 12px 14px;
+  border: 1px solid var(--aviso);
+  border-radius: var(--radio-control);
+  background: var(--aviso-fondo);
+}
+
+.nota__confirmar p {
+  margin: 0 auto 0 0;
+}
+
+.nota__guardado {
+  margin: 0;
+  font-size: 13px;
+  color: var(--exito);
+}
+
+.nota__pie {
+  margin: 0;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.nota__lectura {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+
+.nota__renglon dt {
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.nota__renglon dd {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+}
+
+.diagnostico {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.diagnostico__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.diagnostico__subetiqueta {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.diagnostico__entrada {
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+}
+
+.diagnostico__entrada[aria-invalid='true'] {
+  border-color: var(--peligro);
+}
+
+.diagnostico__resultados {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  background: var(--superficie-alta);
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.diagnostico__opcion {
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.diagnostico__opcion:hover,
+.diagnostico__opcion:focus {
+  background: var(--acento-suave);
+  outline: none;
+}
+
+.diagnostico__vacio {
+  padding: 8px 10px;
+  color: var(--texto-tenue);
+}
+
+.diagnostico__elegido {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--acento);
+  border-radius: var(--radio-control);
+  background: var(--acento-suave);
+}
+
+.diagnostico__sistema {
+  font-size: 12px;
+  color: var(--enlace);
+}
+
+.segmentado {
+  display: inline-flex;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  overflow: hidden;
+}
+
+.segmentado__opcion {
+  padding: 6px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--texto-tenue);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmentado__opcion--activa {
+  background: var(--acento);
+  color: var(--texto-sobre-acento);
+}
+
+.nota-previa {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+}
+
+.nota-previa p {
+  margin: 0;
+}
+
+.nota-previa__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.nota-previa__fecha {
+  font-size: 12px;
+  color: var(--texto-tenue);
+}
+
+.nota-previa__firmada {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--exito);
+}
+
+.nota-previa > .enlace {
+  color: var(--texto);
+  opacity: 0.8;
+  font-size: 13px;
+}
+
+.adendas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adendas li {
+  padding: 8px 10px;
+  border-left: 3px solid var(--acento);
+  background: var(--superficie-alta);
+  border-radius: 0 6px 6px 0;
+  font-size: 14px;
+}
+
+.adenda-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.adenda-form textarea {
+  padding: 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+}
+
+@media (max-width: 1100px) {
+  .consulta__cuerpo {
+    grid-template-columns: 1fr;
+  }
+}

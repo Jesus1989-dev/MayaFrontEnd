@@ -1,0 +1,400 @@
+/* Módulo 5 · Auditoría (mockups 13 y 14). */
+.auditoria {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.auditoria__encabezado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.auditoria__encabezado .boton {
+  margin-top: 28px;
+  text-decoration: none;
+}
+
+.auditoria__filtros {
+  display: grid;
+  /* La columna de fechas y las de texto tienen mínimo propio: así los campos no se aplastan
+     cuando la tarjeta es angosta (antes el par de fechas quedaba en ~30 px). */
+  grid-template-columns: minmax(240px, 1.2fr) minmax(150px, 1fr) minmax(130px, 0.9fr) minmax(160px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+}
+
+.auditoria__periodo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.auditoria__periodo legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.auditoria__periodo div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.auditoria__periodo input[type='date'] {
+  min-width: 0;
+  flex: 1;
+  padding: 8px;
+  font-size: 13px;
+}
+
+.auditoria__alertas {
+  padding: 0;
+}
+
+.auditoria__lista-alertas {
+  margin: 0;
+  padding: 0;
+  max-height: 300px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.auditoria__alerta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  background: var(--peligro-fondo);
+}
+
+.auditoria__alerta + .auditoria__alerta {
+  border-top: 1px solid var(--peligro-borde);
+}
+
+.auditoria__alerta p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.auditoria__alerta .auditoria__alerta-titulo {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--peligro);
+}
+
+.auditoria__revisar {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.auditoria__chip {
+  margin: 0;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+/* La tabla de eventos tiene 7 columnas: con ancho automático se salía de la tarjeta
+   (el User-Agent del equipo la estiraba a más de 2000 px). Anchos fijos por columna,
+   usuario y recurso se reparten lo que sobra y la celda del equipo se recorta. */
+.auditoria .tarjeta--tabla {
+  padding: 0;
+}
+
+.auditoria__tabla-scroll {
+  overflow-x: auto;
+}
+
+.auditoria__tabla {
+  table-layout: fixed;
+  min-width: 860px;
+}
+
+.auditoria__tabla.tabla th,
+.auditoria__tabla.tabla td {
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+
+.auditoria__tabla.tabla th:first-child,
+.auditoria__tabla.tabla td:first-child {
+  padding-left: 20px;
+}
+
+.auditoria__tabla.tabla th:last-child,
+.auditoria__tabla.tabla td:last-child {
+  padding-right: 20px;
+}
+
+.auditoria__tabla th {
+  white-space: nowrap;
+}
+
+.auditoria__tabla th:nth-child(1) {
+  width: 128px;
+}
+
+.auditoria__tabla th:nth-child(3) {
+  width: 100px;
+}
+
+.auditoria__tabla th:nth-child(4) {
+  width: 140px;
+}
+
+.auditoria__tabla th:nth-child(5) {
+  width: 88px;
+}
+
+.auditoria__tabla th:nth-child(6) {
+  width: 160px;
+}
+
+.auditoria__tabla th:nth-child(7) {
+  width: 120px;
+}
+
+.auditoria__tabla td {
+  font-size: 14px;
+  vertical-align: top;
+}
+
+.auditoria__fecha {
+  white-space: nowrap;
+}
+
+.auditoria__equipo {
+  font-size: 13px;
+}
+
+.fila--denegada td {
+  background: var(--peligro-fondo);
+}
+
+.auditoria__resultado {
+  font-weight: 600;
+}
+
+.resultado--permitido {
+  color: var(--exito);
+}
+
+.resultado--denegado {
+  color: var(--peligro);
+}
+
+.resultado--fallido {
+  color: var(--aviso);
+}
+
+/* Historial (14) */
+.auditoria__integridad {
+  margin-top: 28px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--exito);
+  background: var(--exito-fondo);
+}
+
+.auditoria__integridad--rota {
+  color: var(--peligro);
+  background: var(--peligro-fondo);
+}
+
+.auditoria__historial {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 20px;
+}
+
+.auditoria__dia {
+  margin: 0;
+  padding: 16px;
+  font-size: 17px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.auditoria__linea {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auditoria__evento {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--borde);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+
+.auditoria__evento:hover {
+  background: var(--superficie-alta);
+}
+
+.auditoria__evento--activo,
+.auditoria__evento--activo:hover {
+  background: var(--acento-suave);
+}
+
+.auditoria__evento--denegado {
+  background: var(--peligro-fondo);
+}
+
+.auditoria__evento--denegado .auditoria__hora,
+.auditoria__evento--denegado .auditoria__evento-titulo {
+  color: var(--peligro);
+}
+
+.auditoria__hora {
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.auditoria__evento-titulo {
+  display: block;
+  font-weight: 600;
+}
+
+.auditoria__detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auditoria__detalle h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.auditoria__datos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.auditoria__datos dt {
+  font-size: 12px;
+  color: var(--texto-tenue);
+}
+
+.auditoria__datos dd {
+  margin: 0;
+  font-size: 14px;
+}
+
+.auditoria__campo {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auditoria__cambio {
+  padding: 12px;
+  border-radius: var(--radio-control);
+  font-size: 14px;
+}
+
+.auditoria__cambio p {
+  margin: 0;
+}
+
+.auditoria__cambio .auditoria__cambio-titulo {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.auditoria__cambio--antes {
+  border: 1px solid var(--peligro-borde);
+  background: var(--peligro-fondo);
+}
+
+.auditoria__cambio--antes .auditoria__cambio-titulo {
+  color: var(--peligro);
+}
+
+.auditoria__cambio--despues {
+  border: 1px solid var(--exito-borde);
+  background: var(--exito-fondo);
+}
+
+.auditoria__cambio--despues .auditoria__cambio-titulo {
+  color: var(--exito);
+}
+
+.auditoria__nota {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-tenue);
+}
+
+.auditoria__detalle .boton {
+  align-self: flex-start;
+  text-decoration: none;
+}
+
+.auditoria__buscar {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+}
+
+.auditoria__buscar .campo {
+  flex: 1;
+}
+
+.auditoria__resultados {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auditoria__paciente {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--borde);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+
+.auditoria__paciente:hover {
+  background: var(--superficie-alta);
+}
+
+@media (max-width: 1100px) {
+  .auditoria__filtros {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .auditoria__historial {
+    grid-template-columns: 1fr;
+  }
+}

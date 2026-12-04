@@ -1,0 +1,292 @@
+/* Módulo 5 · Administración de personal (mockups 15 a 17). */
+.administracion {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.administracion__columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 300px);
+  align-items: start;
+  gap: 20px;
+}
+
+.administracion .tarjeta--tabla {
+  padding: 0;
+}
+
+/* La tabla nunca debe empujar la tarjeta: reparte el ancho fijo entre las columnas
+   cortas y el nombre se queda con lo que sobra. Si aun así no cabe, se desplaza en
+   horizontal. Los recortes de ancho solo valen en Usuarios y accesos; Bajas usa la
+   misma tabla con otras columnas. */
+.administracion__tabla-scroll {
+  overflow-x: auto;
+}
+
+.administracion__tabla--personal {
+  table-layout: fixed;
+  min-width: 600px;
+}
+
+.administracion__tabla th,
+.administracion__tabla td {
+  padding: 14px 12px;
+}
+
+.administracion__tabla th:first-child,
+.administracion__tabla td:first-child {
+  padding-left: 20px;
+}
+
+.administracion__tabla th:last-child,
+.administracion__tabla td:last-child {
+  padding-right: 20px;
+}
+
+.administracion__tabla th {
+  white-space: nowrap;
+}
+
+.administracion__tabla--personal th:nth-child(2) {
+  width: 150px;
+}
+
+.administracion__tabla--personal th:nth-child(3) {
+  width: 120px;
+}
+
+.administracion__tabla--personal th:nth-child(4) {
+  width: 146px;
+}
+
+.administracion__tabla--personal th:nth-child(5) {
+  width: 146px;
+}
+
+.administracion__tabla .tabla__principal,
+.administracion__tabla .tabla__secundario {
+  overflow-wrap: anywhere;
+}
+
+.administracion__tabla .insignia {
+  white-space: nowrap;
+}
+
+.administracion__tabla .enlace {
+  text-decoration: none;
+}
+
+.administracion__tabla .enlace:hover {
+  text-decoration: underline;
+}
+
+.administracion__tabla td {
+  vertical-align: middle;
+}
+
+.administracion__tabla select {
+  width: 100%;
+  padding: 6px 4px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  color: var(--texto);
+  background: var(--superficie);
+  font-size: 13px;
+}
+
+/* Al cambiar el rol aparecen «Guardar» y «Cancelar»: en una columna estrecha se
+   apilan en vez de salirse de la tarjeta. */
+.administracion__tabla .tabla__acciones {
+  white-space: normal;
+}
+
+.administracion__tabla .tabla__acciones > * + * {
+  margin-left: 0;
+}
+
+/* La fecha con «· fallido» puede ocupar dos renglones en una columna estrecha. */
+.administracion__acceso {
+  font-size: 13px;
+}
+
+.fila--bloqueada td {
+  background: var(--aviso-fondo);
+}
+
+.administracion .insignia--neutro {
+  color: var(--texto-tenue);
+  background: var(--superficie-alta);
+}
+
+.boton--contorno {
+  color: var(--enlace);
+  background: transparent;
+  border-color: var(--acento);
+}
+
+.boton--contorno:hover {
+  background: var(--acento-suave);
+}
+
+.boton--peligro {
+  color: var(--texto-sobre-peligro);
+  background: var(--peligro-solido);
+}
+
+.boton--peligro:hover:not(:disabled) {
+  background: var(--peligro-solido-hover);
+}
+
+.administracion__nuevo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.administracion__nuevo h2,
+.administracion__seccion h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.administracion__nota {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-tenue);
+}
+
+.administracion__seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.administracion__perfiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.administracion__perfil {
+  padding: 10px 18px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  background: var(--superficie);
+  cursor: pointer;
+}
+
+.administracion__perfil:hover {
+  background: var(--superficie-alta);
+}
+
+.administracion__perfil--activo {
+  color: var(--enlace);
+  border-color: var(--acento);
+  background: var(--acento-suave);
+}
+
+.administracion__rejilla {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.administracion__pie {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.administracion__pie .administracion__nota {
+  flex: 1;
+}
+
+/* Diálogo de baja (17) */
+.dialogo__fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--velo);
+}
+
+.dialogo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(560px, 100%);
+  padding: 24px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--superficie);
+}
+
+.dialogo h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.dialogo > p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.dialogo__aviso {
+  padding: 12px 14px;
+  border: 1px solid var(--peligro-borde);
+  border-radius: var(--radio-control);
+  background: var(--peligro-fondo);
+  font-size: 13px;
+}
+
+.dialogo__aviso p {
+  margin: 0;
+}
+
+.dialogo__aviso .dialogo__aviso-titulo {
+  font-weight: 600;
+  color: var(--peligro);
+}
+
+.dialogo__fila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.dialogo__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 1380px) {
+  .administracion__columnas {
+    grid-template-columns: 1fr;
+  }
+
+  .administracion__nuevo {
+    max-width: 640px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .administracion__rejilla {
+    grid-template-columns: 1fr;
+  }
+}

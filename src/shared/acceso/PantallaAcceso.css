@@ -1,0 +1,184 @@
+/*
+ * Pantalla de acceso (personal y portal del paciente), según la referencia del Manual de identidad:
+ * panel de marca en obsidiana con la firma horizontal y el águila como marca de agua abajo a la derecha;
+ * formulario a la derecha sobre la superficie, con los campos en el tono del fondo.
+ */
+.login {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+  background: var(--fondo);
+}
+
+.login__marca {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 40px;
+  background: var(--fondo);
+}
+
+/* El águila como marca de agua: grande, recortada en la esquina y muy tenue (no detrás del texto). */
+.login__agua {
+  position: absolute;
+  right: -10%;
+  bottom: -9%;
+  z-index: -1;
+  width: 72%;
+  max-width: 620px;
+  opacity: 0.06;
+  pointer-events: none;
+}
+
+.login__firma {
+  max-width: 100%;
+}
+
+.login__firma-compacta {
+  display: none;
+}
+
+.login__descripcion {
+  max-width: 340px;
+  margin: 0;
+  text-align: center;
+  color: var(--texto-tenue);
+}
+
+.login__panel {
+  display: flex;
+  align-items: center;
+  padding: 40px clamp(32px, 8vw, 110px);
+  background: var(--superficie);
+  border-left: 1px solid var(--borde);
+}
+
+.login__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 420px;
+}
+
+/* En el panel, los campos van en el tono del fondo para separarse de la superficie */
+.login__formulario .campo input,
+.login__formulario .campo select {
+  background: var(--fondo);
+}
+
+.login__titulo {
+  margin: 0;
+  font-size: 28px;
+  line-height: 34px;
+}
+
+.login__subtitulo {
+  margin: -8px 0 4px;
+  color: var(--texto-tenue);
+}
+
+.login__aviso {
+  padding: 12px 16px;
+  border: 1px solid var(--peligro-borde);
+  border-radius: 10px;
+  background: var(--peligro-fondo);
+}
+
+.login__aviso-titulo {
+  margin: 0 0 2px;
+  font-weight: 600;
+  color: var(--peligro);
+}
+
+.login__aviso-texto {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.login__aviso-texto a {
+  color: var(--enlace);
+}
+
+.login__olvido {
+  align-self: flex-start;
+  margin-top: -4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--enlace);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.login__olvido:hover {
+  text-decoration: underline;
+}
+
+.login__ayuda {
+  margin: -8px 0 0;
+  font-size: 14px;
+  color: var(--texto-tenue);
+}
+
+.login__ingresar {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.login__ingresar:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.login__pie {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--texto-tenue);
+}
+
+.login__pie a {
+  color: var(--enlace);
+}
+
+@media (max-width: 900px) {
+  .login {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .login__marca {
+    gap: 16px;
+    padding: 32px 24px;
+  }
+
+  .login__agua {
+    width: 46%;
+    bottom: -30%;
+  }
+
+  .login__panel {
+    align-items: flex-start;
+    padding: 32px 24px;
+    border-left: 0;
+    border-top: 1px solid var(--borde);
+  }
+}
+
+@media (max-width: 480px) {
+  .login__firma {
+    display: none;
+  }
+
+  .login__firma-compacta {
+    display: block;
+  }
+}

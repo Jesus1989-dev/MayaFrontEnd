@@ -1,0 +1,21 @@
+.buscador {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.buscador__barra {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.buscador__campo {
+  flex: 1;
+  max-width: 520px;
+}
+
+.buscador__nota {
+  margin: 0;
+  color: var(--texto-tenue);
+}
