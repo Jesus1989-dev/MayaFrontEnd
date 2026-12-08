@@ -1,5 +1,6 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useSubirArchivo, type ArchivoSubido } from '../api/archivos'
+import { TomarFoto } from './TomarFoto'
 
 interface Props {
   descripcion: string
@@ -7,12 +8,22 @@ interface Props {
   nombreActual: string
   alSubir: (archivo: ArchivoSubido) => void
   etiquetaBoton?: string
+  /** Agrega «Tomar foto» con la cámara del equipo. */
+  conCamara?: boolean
 }
 
 /** Recuadro "adjuntar archivo": sube en cuanto se elige y muestra el nombre o el error. */
-export function CampoArchivo({ descripcion, aceptar, nombreActual, alSubir, etiquetaBoton = 'Adjuntar archivo' }: Props) {
+export function CampoArchivo({
+  descripcion,
+  aceptar,
+  nombreActual,
+  alSubir,
+  etiquetaBoton = 'Adjuntar archivo',
+  conCamara = false,
+}: Props) {
   const entrada = useRef<HTMLInputElement>(null)
   const subir = useSubirArchivo()
+  const [camara, setCamara] = useState(false)
 
   return (
     <div className="campo-archivo">
@@ -34,9 +45,25 @@ export function CampoArchivo({ descripcion, aceptar, nombreActual, alSubir, etiq
           e.target.value = ''
         }}
       />
-      <button type="button" className="boton boton--secundario" onClick={() => entrada.current?.click()}>
-        {etiquetaBoton}
-      </button>
+      <div className="campo-archivo__acciones">
+        {conCamara && (
+          <button type="button" className="boton boton--secundario" onClick={() => setCamara(true)}>
+            Tomar foto
+          </button>
+        )}
+        <button type="button" className="boton boton--secundario" onClick={() => entrada.current?.click()}>
+          {etiquetaBoton}
+        </button>
+      </div>
+      {camara && (
+        <TomarFoto
+          alCerrar={() => setCamara(false)}
+          alTomar={(archivo) => {
+            setCamara(false)
+            subir.mutate(archivo, { onSuccess: alSubir })
+          }}
+        />
+      )}
     </div>
   )
 }

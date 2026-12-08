@@ -16,6 +16,7 @@ import {
   type EstadoMuestra,
   type VistaMuestra,
 } from './api'
+import { EtiquetaMuestra } from './EtiquetaMuestra'
 import { Insignia } from './Insignia'
 import { PaginaTrabajo } from './PaginaTrabajo'
 import { TablaResultados } from './TablaResultados'
@@ -24,10 +25,11 @@ import { SeccionesNoProcede } from '../shared/noProcede/SeccionesNoProcede'
 import '../enfermeria/enfermeria.css'
 import './laboratorio.css'
 
+/** Flujo del laboratorio (revisión del 03/12): confirmar llegada, tomar muestra, procesar en analizador y por validar. */
 const PASOS: { estado: EstadoMuestra; texto: string }[] = [
-  { estado: 'PENDIENTE', texto: 'Pendiente' },
-  { estado: 'TOMADA', texto: 'Tomada' },
-  { estado: 'EN_PROCESO', texto: 'En proceso' },
+  { estado: 'PENDIENTE', texto: 'Llegada confirmada' },
+  { estado: 'TOMADA', texto: 'Muestra tomada' },
+  { estado: 'EN_PROCESO', texto: 'En analizador · por validar' },
   { estado: 'VALIDADA', texto: 'Validada' },
 ]
 
@@ -304,6 +306,7 @@ export function PaginaMuestra() {
       </header>
       {m.prioridad === 'URGENTE' && <BandaUrgencia motivo={m.motivoUrgencia} />}
       <Avance m={m} />
+      {m.estado !== 'VALIDADA' && <EtiquetaMuestra m={m} />}
       {m.estado === 'VALIDADA' ? <Validada m={m} /> : <Captura m={m} />}
       {/* El mockup no los muestra en la cabecera; quedan al pie como contexto de la solicitud. */}
       <p className="nota__pie muestra__contexto">

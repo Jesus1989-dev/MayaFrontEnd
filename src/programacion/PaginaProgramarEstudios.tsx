@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { useSesion } from '../auth/sesion'
 import { ApiError } from '../shared/api/cliente'
 import { EstadoError } from '../shared/errores/EstadoError'
 import { estudioCorto, medicoCorto } from '../shared/texto'
@@ -18,6 +19,7 @@ import {
   type VistaEstudio,
   type VistaSolicitudProgramar,
 } from './api'
+import { areas } from './areas'
 import '../enfermeria/enfermeria.css'
 import './programacion.css'
 
@@ -38,6 +40,18 @@ function InsigniaPrioridad({ urgente }: { urgente: boolean }) {
   return <span className={`insignia ${urgente ? 'insignia--peligro' : 'insignia--neutro'}`}>{urgente ? 'Urgente' : 'Normal'}</span>
 }
 
+/**
+ * Encabezado según quién programa (pedidos del 06/12): «Laboratorio › Recepción» con «Laboratorio.» para la recepción de
+ * laboratorio, y «Imagenología › Recepción» sin el área en el texto para la de imagenología (el cliente
+ * prefiere ese nombre a «gabinete»).
+ */
+function useEncabezado() {
+  const rol = useSesion().data?.rol
+  if (rol === 'RECEPCION_LABORATORIO') return { ruta: 'Laboratorio › Recepción', area: 'Laboratorio. ' }
+  if (rol === 'RECEPCION_GABINETE') return { ruta: 'Imagenología › Recepción', area: '' }
+  return { ruta: 'Recepción', area: 'Laboratorio e imagenología. ' }
+}
+
 /** Recepción de laboratorio e imagen · Programar cita de estudios (mockup 05b). */
 export function PaginaProgramarEstudios() {
   const [params] = useSearchParams()
@@ -47,6 +61,7 @@ export function PaginaProgramarEstudios() {
 
 function ListaPendientes() {
   const pendientes = usePendientes()
+  const encabezado = useEncabezado()
   if (pendientes.isError) {
     return <EstadoError codigo={pendientes.error instanceof ApiError ? pendientes.error.codigo : 'ERROR_INTERNO'} />
   }
@@ -54,10 +69,10 @@ function ListaPendientes() {
   return (
     <div className="enfermeria programacion">
       <header className="encabezado">
-        <p className="encabezado__ruta">Recepción › Solicitudes pendientes</p>
+        <p className="encabezado__ruta">{encabezado.ruta} › Solicitudes pendientes</p>
         <h1>Programar cita de estudios</h1>
         <p className="encabezado__subtitulo">
-          Laboratorio e imagenología. La solicitud la generó el médico; recepción asigna fecha, hora y sala.
+          {encabezado.area}La solicitud la generó el médico; recepción asigna fecha, hora y sala.
         </p>
       </header>
       <section className="tarjeta tarjeta--tabla" aria-label="Solicitudes pendientes">
@@ -79,7 +94,7 @@ function ListaPendientes() {
               </tr>
             </thead>
             <tbody>
-              {filas.map((s, i) => (
+              {filas.map((s) => (
                 <tr key={s.id}>
                   <td>
                     <span className="tabla__principal tabla__mono">{s.folio}</span>
@@ -96,10 +111,8 @@ function ListaPendientes() {
                     {s.noProcedio && <span className="tabla__secundario programacion__no-procedio">No procedió · reprogramar</span>}
                   </td>
                   <td className="tabla__acciones">
-                    <Link
-                      to={`${RUTA}?solicitud=${s.id}`}
-                      className={i === 0 ? 'boton boton--primario' : 'boton boton--secundario'}
-                    >
+                    {/* Todos los botones iguales (revisión del 03/12: el primero morado confundía). */}
+                    <Link to={`${RUTA}?solicitud=${s.id}`} className="boton boton--secundario">
                       Programar
                     </Link>
                   </td>
@@ -164,6 +177,7 @@ function FormularioProgramacion({ s }: { s: VistaSolicitudProgramar }) {
       ]),
     ),
   )
+  const encabezado = useEncabezado()
   const [avisados, setAvisados] = useState<number[]>([])
   const [error, setError] = useState<string | null>(null)
   const [resultado, setResultado] = useState<ResultadoProgramacion | null>(null)
@@ -206,21 +220,28 @@ function FormularioProgramacion({ s }: { s: VistaSolicitudProgramar }) {
     <div className="enfermeria programacion">
       <header className="encabezado">
         <p className="encabezado__ruta">
-          Recepción › <Link to={RUTA}>Solicitudes pendientes</Link> › {s.folio}
+          {encabezado.ruta} › <Link to={RUTA}>Solicitudes pendientes</Link> › {s.folio}
         </p>
         <h1>Programar cita de estudios</h1>
         <p className="encabezado__subtitulo">
-          Laboratorio e imagenología. La solicitud la generó el médico; recepción asigna fecha, hora y sala.
+          {encabezado.area}La solicitud la generó el médico; recepción asigna fecha, hora y sala.
         </p>
       </header>
 
       <section className="tarjeta programacion__paciente" aria-label="Paciente">
         <div>
           <p className="programacion__nombre">
-            {s.paciente.nombre} · {s.paciente.edad} años
+            {s.paciente.nombre}
+            {s.paciente.edad !== null && ` · ${s.paciente.edad} años`}
           </p>
           <p className="programacion__datos">
-            Exp. {s.paciente.expediente} · <span className="dato">{s.paciente.curp}</span> · Solicitó: {s.medico}
+            Exp. {s.paciente.expediente} ·{' '}
+            {s.paciente.curp && (
+              <>
+                <span className="dato">{s.paciente.curp}</span> ·{' '}
+              </>
+            )}
+            Solicitó: {s.medico}
             {s.especialidad ? ` (${s.especialidad})` : ''} · {fechaHora(s.creadaEn)}
           </p>
           {s.motivoUrgencia && <p className="programacion__datos">Motivo de la urgencia: {s.motivoUrgencia}</p>}
@@ -253,11 +274,17 @@ function FormularioProgramacion({ s }: { s: VistaSolicitudProgramar }) {
           b={s.laboratorio}
           hoy={s.hoy}
           valor={lab}
-          alCambiar={(v) => setLab((x) => ({ ...x, ...v }))}
+          alCambiar={(v) => {
+            setError(null)
+            setLab((x) => ({ ...x, ...v }))
+          }}
           avisado={labAvisado}
           alAvisar={() => {
             const orden = s.laboratorio!.ordenes[0]
-            avisar.mutate(orden, { onSuccess: () => setLabAvisado(true), onError: (e) => setError(e.message) })
+            avisar.mutate(
+              { ordenId: orden, area: 'LABORATORIO' },
+              { onSuccess: () => setLabAvisado(true), onError: (e) => setError(e.message) },
+            )
           }}
           avisando={avisar.isPending}
           bloqueado={resultado != null}
@@ -270,10 +297,13 @@ function FormularioProgramacion({ s }: { s: VistaSolicitudProgramar }) {
           b={b}
           hoy={s.hoy}
           valor={imagen[b.ordenId]}
-          alCambiar={(v) => setImagen((x) => ({ ...x, [b.ordenId]: { ...x[b.ordenId], ...v } }))}
+          alCambiar={(v) => {
+            setError(null)
+            setImagen((x) => ({ ...x, [b.ordenId]: { ...x[b.ordenId], ...v } }))
+          }}
           avisado={avisados.includes(b.ordenId)}
           alAvisar={() =>
-            avisar.mutate(b.ordenId, {
+            avisar.mutate({ ordenId: b.ordenId, area: 'IMAGEN' }, {
               onSuccess: () => setAvisados((x) => [...x, b.ordenId]),
               onError: (e) => setError(e.message),
             })
@@ -333,13 +363,6 @@ function FormularioProgramacion({ s }: { s: VistaSolicitudProgramar }) {
       </footer>
     </div>
   )
-}
-
-/** "…aparecen en la agenda de laboratorio" / "…de imagen" (mockups 01 y 06 del módulo 3). */
-function areas(r: ResultadoProgramacion) {
-  const lab = r.programados.some((p) => p.lugar?.startsWith('Módulo'))
-  const img = r.programados.some((p) => !p.lugar?.startsWith('Módulo'))
-  return lab && img ? 'laboratorio y en la de imagen' : lab ? 'laboratorio' : 'imagen'
 }
 
 function FilaEstudio({ e }: { e: VistaEstudio }) {

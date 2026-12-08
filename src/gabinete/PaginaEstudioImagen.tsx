@@ -1,7 +1,9 @@
 import { useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useSesion } from '../auth/sesion'
+import { fechaCorta } from '../paciente/calendario'
 import { fechaHora } from '../laboratorio/api'
+import { esMayaMain } from '../shared/api/backend'
 import { ApiError } from '../shared/api/cliente'
 import { borrarBorradorLocal, leerBorradorLocal, useBorradorLocal } from '../shared/borradorLocal'
 import { EstadoError } from '../shared/errores/EstadoError'
@@ -9,14 +11,10 @@ import { Marca } from '../shared/marca/Marca'
 import { NOMBRE_ROL } from '../shared/layout/menus'
 import { BandaUrgencia } from '../shared/urgencia/Urgencia'
 import { useEstudio, useInforme, useSeries, type VistaEstudio } from './api'
+import { urlDeEjemplo } from './imagenesEjemplo'
 import { Visor } from './Visor'
 import '../shared/layout/LayoutPrincipal.css'
 import './gabinete.css'
-
-const fechaCorta = (iso: string) => {
-  const [a, m, d] = iso.split('-')
-  return `${d}/${m}/${a}`
-}
 
 /** "María Fernanda Ruiz Salgado" → "MARÍA FERNANDA RUIZ SALGADO", como el rótulo del equipo. */
 const rotulo = (e: VistaEstudio) => `${e.paciente.toUpperCase()} · ${e.modalidad} · ${fechaCorta(e.fecha)}`
@@ -54,13 +52,15 @@ function Informe({ estudio, sinPacs, alReintentar }: { estudio: VistaEstudio; si
         </p>
         <h3 className="informe__subtitulo">Hallazgos</h3>
         <p className="informe__texto">{informe.hallazgos}</p>
-        <h3 className="informe__subtitulo">Conclusión</h3>
+        <h3 className="informe__subtitulo">Interpretación</h3>
         <p className="informe__texto">{informe.conclusion}</p>
       </aside>
     )
   }
 
   const sinLlegar = estudio.estado === 'POR_LLEGAR' || estudio.estado === 'NO_SE_PRESENTO'
+  // maya-main solo firma un estudio realizado: antes hay que adquirir las imágenes (revisión del 06/12).
+  const sinAdquirir = esMayaMain() && estudio.estado === 'EN_GABINETE'
   const texto = { hallazgos, conclusion }
   return (
     <aside className="informe" aria-label="Informe">
@@ -70,13 +70,18 @@ function Informe({ estudio, sinPacs, alReintentar }: { estudio: VistaEstudio; si
           El paciente aún no llega al gabinete: el informe se escribe cuando recepción confirme su llegada.
         </p>
       )}
+      {sinAdquirir && (
+        <p className="informe__nota" role="note">
+          Puedes escribir el informe, pero se firma después de adquirir las imágenes («Adquirir imágenes» en la agenda).
+        </p>
+      )}
       <div className="campo">
         <label htmlFor={idHallazgos}>Hallazgos</label>
         <textarea id={idHallazgos} rows={6} value={hallazgos} disabled={sinLlegar} onChange={(e) => setHallazgos(e.target.value)} />
         {errorDe(error, 'hallazgos') && <p className="campo__error">{errorDe(error, 'hallazgos')}</p>}
       </div>
       <div className="campo">
-        <label htmlFor={idConclusion}>Conclusión</label>
+        <label htmlFor={idConclusion}>Interpretación</label>
         <textarea id={idConclusion} rows={3} value={conclusion} disabled={sinLlegar} onChange={(e) => setConclusion(e.target.value)} />
         {errorDe(error, 'conclusion') && <p className="campo__error">{errorDe(error, 'conclusion')}</p>}
       </div>
@@ -102,8 +107,14 @@ function Informe({ estudio, sinPacs, alReintentar }: { estudio: VistaEstudio; si
       <button
         type="button"
         className="boton boton--primario informe__firmar"
-        disabled={sinLlegar || sinPacs || firmar.isPending}
-        title={sinPacs ? 'Sin imágenes no se puede firmar: reintenta la conexión con el PACS.' : undefined}
+        disabled={sinLlegar || sinAdquirir || sinPacs || firmar.isPending}
+        title={
+          sinPacs
+            ? 'Sin imágenes no se puede firmar: reintenta la conexión con el PACS.'
+            : sinAdquirir
+              ? 'Primero adquiere las imágenes en la agenda de hoy.'
+              : undefined
+        }
         onClick={() => firmar.mutate(texto, { onSuccess: () => borrarBorradorLocal(clave) })}
       >
         Firmar informe
@@ -150,7 +161,7 @@ export function PaginaEstudioImagen() {
             {sesion.data?.nombre}
             {sesion.data && ` · ${NOMBRE_ROL[sesion.data.rol]}`}
           </p>
-          <Link to="/imagen/agenda">← Agenda de hoy</Link>
+          <Link to="/imagen/agenda">← Agenda de estudios</Link>
         </div>
       </header>
       {e.prioridad === 'URGENTE' && <BandaUrgencia motivo={e.motivoUrgencia} />}
@@ -165,7 +176,20 @@ function ContenidoEstudio({ estudio }: { estudio: VistaEstudio }) {
   return (
     <div className="estudio__cuerpo">
       <section className="estudio__visor" aria-label="Imágenes del estudio">
-        {series.data && series.data.series.length > 0 && <Visor orden={estudio.ordenId} series={series.data.series} rotulo={rotulo(estudio)} />}
+        {series.data && series.data.series.length > 0 && (
+          <Visor
+            orden={estudio.ordenId}
+            series={series.data.series}
+            rotulo={rotulo(estudio)}
+            fuente={esMayaMain() ? urlDeEjemplo(estudio.modalidad) : undefined}
+          />
+        )}
+        {esMayaMain() && series.data && series.data.series.length > 0 && (
+          <p className="estudio__nota">Adquisición simulada: imágenes de ejemplo, no diagnósticas. Con el PACS conectado se verán las del equipo.</p>
+        )}
+        {esMayaMain() && series.data && series.data.series.length === 0 && (
+          <p className="estudio__sin-imagenes">Aún no se adquieren las imágenes: usa «Adquirir imágenes» en la agenda de hoy.</p>
+        )}
         {series.data && estudio.enlaceVisor && (
           <p>
             <a className="boton boton--secundario" href={estudio.enlaceVisor} target="_blank" rel="noreferrer">

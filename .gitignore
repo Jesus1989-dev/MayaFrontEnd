@@ -1,8 +1,3 @@
-# Entorno local (los .env.* de modo sí se versionan; los secretos no)
-.env
-.env.local
-.env.*.local
-
 # Logs
 logs
 *.log

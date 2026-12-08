@@ -276,7 +276,7 @@ export interface paths {
         };
         /**
          * Buscar diagnósticos CIE-10 o CIE-11
-         * @description Busca por código o por nombre. El sistema por defecto es CIE-10. CIE-11 se busca igual: son las categorías con código de los capítulos 01 a 25 de la tabulación de la OMS (versión 2026-01), con su URI. Roles permitidos: MEDICO.
+         * @description Busca por código o por nombre. El sistema por defecto es CIE-10. CIE-11 se busca igual: son las categorías con código de los capítulos 01 a 25 de la tabulación de la OMS (versión 2026-01), con su URI. Cada resultado trae su `equivalencia` en el otro catálogo, para que al elegir un código CIE-10 se asocie solo el de CIE-11 (demo con el cliente del 04/12). La recepción también busca, para el motivo de consulta de la cita. Por nombre, sin acentos ni mayúsculas, deben aparecer todas las palabras en cualquier orden (hasta 4; se ignoran las de menos de 3 letras salvo los números, y las largas se buscan por su raíz: «cefalea tensional» encuentra «Cefalea debida a tensión»); si así no hay resultados, se busca con la primera palabra. Primero los nombres que empiezan con el texto y, en cada grupo, los más cortos. Por código, en orden de código. Roles permitidos: MEDICO y RECEPCION.
          */
         get: operations["buscarDiagnosticos"];
         put?: never;
@@ -299,6 +299,106 @@ export interface paths {
          * @description Catálogo de especialidades para el perfil del médico y el filtro de la agenda. Roles permitidos: ADMINISTRADOR, MEDICO, RECEPCION.
          */
         get: operations["listarEspecialidades"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogos/municipios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Municipios de una entidad
+         * @description Municipios del Catálogo Único de Claves Geoestadísticas del INEGI, en orden alfabético. Con q se filtran por nombre, sin distinguir acentos ni mayúsculas. Roles permitidos: RECEPCION, MEDICO, ADMINISTRADOR.
+         */
+        get: operations["listarMunicipios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogos/localidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Localidades urbanas de un municipio
+         * @description Localidades urbanas del INEGI de un municipio, en orden alfabético. Las rurales no se cargan. Con q se filtran por nombre, sin distinguir acentos ni mayúsculas. Roles permitidos: RECEPCION, MEDICO, ADMINISTRADOR.
+         */
+        get: operations["listarLocalidades"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogos/parentescos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parentescos
+         * @description Parentescos del tutor y del contacto de emergencia, en el orden en que se capturan. Roles permitidos: RECEPCION, MEDICO, ADMINISTRADOR.
+         */
+        get: operations["listarParentescos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogos/procedimientos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Buscar procedimientos CIE-9-MC
+         * @description Busca por código o por nombre. Sin texto responde una página vacía. Roles permitidos: MEDICO, RECEPCION_LABORATORIO, RECEPCION_GABINETE, ADMINISTRADOR.
+         */
+        get: operations["buscarProcedimientos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogos/establecimientos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Buscar establecimientos de salud (CLUES)
+         * @description Busca por clave CLUES o por nombre. La entidad es opcional. Sin texto responde una página vacía. Roles permitidos: RECEPCION, MEDICO, ADMINISTRADOR.
+         */
+        get: operations["buscarEstablecimientos"];
         put?: never;
         post?: never;
         delete?: never;
@@ -399,6 +499,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pacientes/{id}/alergias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Corregir las alergias del paciente
+         * @description Corrige las alergias de un paciente ya registrado, desde la recepción o desde la consulta. Un texto vacío o null deja al paciente sin alergias conocidas. El cambio queda en la bitácora con el valor anterior y el nuevo. Roles permitidos: RECEPCION y MEDICO. Un expediente de otra institución responde 404.
+         */
+        put: operations["cambiarAlergias"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pacientes/{id}/datos-generales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Corregir los datos generales del paciente
+         * @description Corrige lo que la historia clínica hereda del registro (plan de Angie, 07/12): estado civil, ocupación, correo, teléfono, domicilio y contacto de emergencia, desde la recepción o desde la consulta. Nombre, CURP, fecha de nacimiento y sexo no se corrigen aquí. Un menor sigue necesitando contacto de emergencia. El cambio queda en la bitácora con el valor anterior y el nuevo. Roles permitidos: RECEPCION y MEDICO. Un expediente de otra institución responde 404.
+         */
+        put: operations["corregirDatosGenerales"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/citas/{id}/interrogatorio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Interrogatorio de la historia clínica de la consulta
+         * @description Etapa 2 del plan de historia clínica (NOM-004): fuente del interrogatorio (directo, indirecto o mixto, con quién informa), padecimiento actual por partes (inicio, evolución, síntomas, tratamientos previos y estado actual) y aparatos y sistemas (solo los que tienen alteraciones; los demás quedan «sin alteraciones»). Es de la consulta (cita): `editable` dice si el médico que pregunta todavía puede cambiarlo (es el médico de la cita y su nota no está firmada). Sin captura previa responde `registrado` en `false`. La lectura queda en la bitácora. Roles permitidos: MEDICO.
+         */
+        get: operations["obtenerInterrogatorio"];
+        /**
+         * Capturar o corregir el interrogatorio
+         * @description Solo el médico de la cita, mientras la nota no esté firmada (una nota de corrección lo reabre); si no, 403 o 409 `nota-firmada`. Todo es opcional mientras la nota es borrador. Cada sistema va una sola vez. La bitácora guarda el contenido anterior y el nuevo. Roles permitidos: MEDICO.
+         */
+        put: operations["guardarInterrogatorio"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/citas/{id}/exploracion-fisica": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Exploración física de la consulta
+         * @description Etapa 4 del plan de historia clínica (NOM-004): habitus exterior y exploración por segmentos (cabeza, cuello, tórax, abdomen, extremidades, genitales y neurológico); los segmentos sin hallazgos quedan «normales» y los genitales, «no explorados» si no se marcan. Los signos vitales van en la somatometría. Mismas reglas que `/citas/{id}/interrogatorio`. Roles permitidos: MEDICO.
+         */
+        get: operations["obtenerExploracionFisica"];
+        /**
+         * Capturar o corregir la exploración física
+         * @description Solo el médico de la cita, mientras la nota no esté firmada (403 o 409 `nota-firmada`). Cada segmento va una sola vez. La bitácora guarda el contenido anterior y el nuevo. Roles permitidos: MEDICO.
+         */
+        put: operations["guardarExploracionFisica"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/citas/{id}/pronostico-tratamiento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Pronóstico e indicación terapéutica de la consulta
+         * @description Etapa 5 del plan de historia clínica (NOM-004), para la historia clínica, la nota inicial y la nota de evolución: pronóstico para la vida y para la función (bueno, reservado o malo) con comentario, una fila por medicamento (medicamento y presentación, dosis, vía, periodicidad y duración) y medidas generales. Mismas reglas que `/citas/{id}/interrogatorio`. Roles permitidos: MEDICO.
+         */
+        get: operations["obtenerPronosticoTratamiento"];
+        /**
+         * Capturar o corregir el pronóstico y la indicación terapéutica
+         * @description Solo el médico de la cita, mientras la nota no esté firmada (403 o 409 `nota-firmada`). Hasta 20 medicamentos; cada uno pide medicamento, dosis y periodicidad. Roles permitidos: MEDICO.
+         */
+        put: operations["guardarPronosticoTratamiento"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/citas/{id}/historia-clinica/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * PDF de la historia clínica o de la nota de evolución
+         * @description Etapa 6 del plan de historia clínica (NOM-004). PDF con los apartados en el orden de la norma: ficha de identificación, interrogatorio, antecedentes (con los gineco-obstétricos si se capturaron), exploración física (signos vitales y segmentos), nota médica, pronóstico e indicación terapéutica, y la firma del médico (nombre, cédula y fecha) con los datos de la institución. En primera vez se titula «Historia clínica»; en subsecuente, «Consulta subsecuente». Lo que no se capturó dice «Sin registrar». `Cache-Control: no-store`. La descarga queda en la bitácora (`EXPORTACION`). Roles permitidos: MEDICO, AUDITOR.
+         */
+        get: operations["descargarHistoriaClinicaPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pacientes/{id}/antecedentes-gineco-obstetricos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Antecedentes gineco-obstétricos del paciente
+         * @description Antecedentes gineco-obstétricos (NOM-004). Sin captura previa, `registrados` es falso y los datos van nulos. La consulta queda en la bitácora. Roles permitidos: MEDICO.
+         */
+        get: operations["obtenerAntecedentesGinecoObstetricos"];
+        /**
+         * Capturar o corregir los antecedentes gineco-obstétricos
+         * @description El médico marca la casilla en la consulta y captura menarca, ritmo menstrual, FUM, inicio de vida sexual, gestas, partos, cesáreas, abortos, anticoncepción, citología y mastografía (todo opcional). Uno por paciente; la bitácora guarda lo que cambia. Roles permitidos: MEDICO.
+         */
+        put: operations["registrarAntecedentesGinecoObstetricos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pacientes/{id}/antecedentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Antecedentes del paciente (NOM-024)
+         * @description Antecedentes heredofamiliares, personales patológicos y personales no patológicos, campos mínimos del expediente según la NOM-024 (demo con el cliente del 04/12). Sin captura previa responde los textos nulos y `completos` en `false`. La lectura queda en la bitácora. Roles permitidos: MEDICO. Un expediente de otra institución responde 404.
+         */
+        get: operations["obtenerAntecedentes"];
+        /**
+         * Capturar o corregir los antecedentes del paciente
+         * @description Reemplaza los tres antecedentes; un texto vacío o null queda sin registrar. La consulta de primera vez exige los tres antes de firmar la nota (lo revisa la pantalla). Lo que cambia queda en la bitácora con el valor anterior y el nuevo. Roles permitidos: MEDICO.
+         */
+        put: operations["registrarAntecedentes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pacientes/{id}/foto": {
         parameters: {
             query?: never;
@@ -480,7 +784,7 @@ export interface paths {
         };
         /**
          * Espacios libres de un médico en un día
-         * @description Espacios del día (libres y ocupados) según el horario y la duración de cita del médico, para la agenda de la pantalla 03. Un espacio ocupado solo se marca como ocupado (`disponible: false`), sin paciente ni tipo de cita, sea de primera vez o subsecuente. Para ver quién tiene una cita, usa `GET /citas`. Roles permitidos: RECEPCION, MEDICO.
+         * @description Espacios del día (libres y ocupados) según el horario del médico, para la agenda de la pantalla 03. Con `tipo`, cada espacio dura lo que ese tipo de cita: primera vez 20 minutos y subsecuente 15, o la duración de la especialidad (odontología 40), configurables en `maya.citas.duracion` (reunión con el cliente del 04/12); sin `tipo`, la duración del perfil del médico. Al agendar o reprogramar, la cita dura lo de su tipo, empieza en un múltiplo de 5 minutos y no se puede encimar con otra. Un espacio ocupado solo se marca como ocupado (`disponible: false`), sin paciente ni tipo de cita, sea de primera vez o subsecuente. Para ver quién tiene una cita, usa `GET /citas`. Roles permitidos: RECEPCION, MEDICO.
          */
         get: operations["consultarDisponibilidad"];
         put?: never;
@@ -509,6 +813,29 @@ export interface paths {
          * @description Crea una cita ligada al expediente. El mismo médico no puede tener dos citas a la misma hora: ante un choque responde 409 con `horariosSugeridos` del mismo día. El tipo es `PRIMERA_VEZ` o `SUBSECUENTE`. Roles permitidos: RECEPCION.
          */
         post: operations["crearCita"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pacientes/{id}/citas-proximas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Próximas citas programadas del paciente
+         * @description Citas programadas del paciente de hoy en adelante, de la más próxima a la más lejana (reunión con el cliente del 04/12: lo de hoy es una ficha y lo futuro una cita; si el paciente llega hoy con una cita futura, la recepción la cambia a ficha reprogramándola a hoy). El médico solo ve las suyas; la recepción, las de la institución. Un paciente de otra institución responde 404. Queda en la bitácora. Roles permitidos: MEDICO, RECEPCION.
+         */
+        get: operations["listarCitasProximasDePaciente"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -627,6 +954,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/citas/{id}/resumen-clinico": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Resumen clínico del paciente en la consulta
+         * @description Al recibir al paciente, devuelve sus alergias, la somatometría de la cita (nula si no se ha tomado), los diagnósticos de sus notas firmadas vigentes (de la firma más reciente a la más antigua) y la situación de sus estudios de laboratorio e imagenología (los más recientes primero). Solo lo consulta el médico de la cita o, si se dio de baja y su baja ya aplica, el médico que recibió sus citas; una cita de otra institución responde 404. Los estudios cancelados y los vencidos sin realizar no aparecen, ni los valores de resultados o el texto de los informes. La lectura queda en la bitácora; un acceso denegado (403) también queda registrado. [duda abierta: el médico de la cita ve la situación de estudios pedidos por otros médicos]. Roles permitidos: MEDICO.
+         */
+        get: operations["obtenerResumenClinico"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/citas/{id}/somatometria": {
         parameters: {
             query?: never;
@@ -644,7 +994,7 @@ export interface paths {
         get: operations["obtenerSomatometria"];
         /**
          * Registrar o corregir somatometría de la cita
-         * @description Registra peso, estatura, presión arterial, oxigenación y frecuencia cardiaca, con unidades clínicas estándar (pantallas 03d y 03e). La toma la recepción del consultorio del médico de la cita, o el médico si no tiene recepción activa; una recepción que no atiende a ese médico o el médico si tiene recepción activa recibe 403. Cada valor sale con su rango de referencia y su estado (`NORMAL` o `FUERA_DE_RANGO`). Queda en la bitácora con quién la tomó. La somatometría aparece en la parte objetiva (O) de la nota SOAP de la cita. Reemplaza la somatometría completa: los valores omitidos quedan vacíos, así que para corregir uno hay que enviar todos. La presión sistólica y la diastólica van juntas (las dos o ninguna), y la sistólica es mayor que la diastólica. Responde 409 si la cita no está programada o con llegada confirmada, y si la nota de la cita ya está firmada (lo firmado no cambia). Roles permitidos: RECEPCION, MEDICO.
+         * @description Registra peso, estatura, presión arterial, oxigenación y frecuencia cardiaca, con unidades clínicas estándar (pantallas 03d y 03e). La toma la recepción o la enfermería del consultorio del médico de la cita, o el propio médico (aunque su consultorio tenga recepción; demo con el cliente del 04/12); otro médico o una recepción que no atiende a ese médico recibe 403. Cada valor sale con su rango de referencia y su estado (`NORMAL` o `FUERA_DE_RANGO`). Queda en la bitácora con quién la tomó. La somatometría aparece en la parte objetiva (O) de la nota SOAP de la cita. Reemplaza la somatometría completa: los valores omitidos quedan vacíos, así que para corregir uno hay que enviar todos. La presión sistólica y la diastólica van juntas (las dos o ninguna), y la sistólica es mayor que la diastólica. Responde 409 si la cita no está programada o con llegada confirmada, y si la nota de la cita ya está firmada (lo firmado no cambia). Roles permitidos: RECEPCION, MEDICO.
          */
         put: operations["registrarSomatometria"];
         post?: never;
@@ -669,6 +1019,26 @@ export interface paths {
          * @description Rangos que aplican al paciente de la cita, para mostrarlos antes de capturar. Los fijos (presión sistólica, diastólica, oxigenación y frecuencia cardiaca) son nulos en menores de 18 años. Los límites de IMC (`imcMinimo`, `imcMaximo`, `imcMaximoTallaBaja`, `tallaBajaMenorACm`) son nulos en menores de 20 años; a partir de los 60 no hay talla baja. Para el peso en kg, con la estatura `E` en cm: rango de `imcMinimo` a `imcMaximo` por (E / 100)², a un decimal; si `tallaBajaMenorACm` no es nulo y E es menor que él, el máximo es `imcMaximoTallaBaja`. El estado del peso se decide comparándolo con ese rango en kg. Sin estatura no hay rango de peso. Esta operación no queda en la bitácora. Roles permitidos: RECEPCION, MEDICO.
          */
         get: operations["obtenerReferenciasSomatometria"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/somatometria/registradas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cuáles de estas citas ya tienen somatometría
+         * @description De las citas indicadas, devuelve las que ya tienen somatometría registrada, en la institución activa (las de otra institución no aparecen). Sirve para que las citas de hoy digan si falta la somatometría y para que la lista de espera no repita a quien ya se midió. Solo devuelve ids, sin valores, y no queda en la bitácora. A lo más 200 citas por consulta (400 si son más); sin citas, lista vacía. Roles permitidos: RECEPCION, MEDICO, ENFERMERIA.
+         */
+        get: operations["citasConSomatometria"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1079,6 +1449,79 @@ export interface components {
         EstadoPersonal: "ACTIVO" | "BLOQUEADO" | "DADO_DE_BAJA";
         /** @enum {string} */
         SistemaDiagnostico: "CIE10" | "CIE11";
+        /**
+         * @description EXACTA y APROXIMADA vienen de la tabla de la OMS; SIN_EQUIVALENTE, sin fila en la tabla; ELEGIDA, el médico eligió un código del otro catálogo distinto del sugerido.
+         * @enum {string}
+         */
+        ExactitudEquivalencia: "EXACTA" | "APROXIMADA" | "SIN_EQUIVALENTE" | "ELEGIDA";
+        /** @description Equivalencia en el otro catálogo (CIE-10 o CIE-11) guardada junto al diagnóstico. Con `SIN_EQUIVALENTE`, `codigo`, `descripcion` y `uri` son nulos. */
+        EquivalenciaDiagnostico: {
+            sistema: components["schemas"]["SistemaDiagnostico"];
+            /** @example 5A11 */
+            codigo?: string | null;
+            descripcion?: string | null;
+            /** @description URI de la OMS si el equivalente es CIE-11; nula en CIE-10. */
+            uri?: string | null;
+            exactitud: components["schemas"]["ExactitudEquivalencia"];
+        };
+        AntecedentesEntrada: {
+            heredofamiliares?: string | null;
+            personalesPatologicos?: string | null;
+            personalesNoPatologicos?: string | null;
+            /** @description Antecedentes completos (etapa 3 de la historia clínica). Si viene, los tres textos se arman a partir de él y los textos sueltos se ignoran. */
+            detalle?: components["schemas"]["AntecedentesDetalle"] | null;
+        };
+        /** @description Detalle de los antecedentes (NOM-004): heredofamiliares por familiar (o «negados»), personales patológicos y no patológicos campo por campo; las «notas» conservan el texto libre anterior. Las alergias van aparte. */
+        AntecedentesDetalle: {
+            heredofamiliares?: {
+                negados?: boolean;
+                /** @description Padecimientos marcados con su casilla (08/12), cada uno con la explicación del médico. `OTRO` usa el detalle como nombre. */
+                padecimientos?: {
+                    /** @enum {string} */
+                    padecimiento: "DIABETES" | "HIPERTENSION" | "CANCER" | "CARDIOPATIA" | "NEFROPATIA" | "OBESIDAD" | "TIROIDES" | "ASMA" | "NEUROLOGICA" | "MENTAL" | "OTRO";
+                    detalle?: string | null;
+                }[];
+                familiares?: {
+                    parentesco: string;
+                    padecimiento: string;
+                    /** @enum {string|null} */
+                    estado?: "VIVO" | "FINADO" | "DESCONOCIDO" | null;
+                    causaMuerte?: string | null;
+                }[];
+                notas?: string | null;
+            };
+            patologicos?: {
+                negados?: boolean;
+                enfermedades?: string | null;
+                cirugias?: string | null;
+                traumatismos?: string | null;
+                hospitalizaciones?: string | null;
+                transfusiones?: string | null;
+                adicciones?: string | null;
+                notas?: string | null;
+            };
+            noPatologicos?: {
+                tabaquismo?: string | null;
+                alcoholismo?: string | null;
+                actividadFisica?: string | null;
+                alimentacion?: string | null;
+                vacunacion?: string | null;
+                vivienda?: string | null;
+                notas?: string | null;
+            };
+        };
+        Antecedentes: {
+            pacienteId: components["schemas"]["Id"];
+            heredofamiliares?: string | null;
+            personalesPatologicos?: string | null;
+            personalesNoPatologicos?: string | null;
+            /** @description Verdadero si los tres antecedentes están escritos. */
+            completos: boolean;
+            detalle?: components["schemas"]["AntecedentesDetalle"] | null;
+            actualizadosPor?: string | null;
+            /** Format: date-time */
+            actualizadosEn?: string | null;
+        };
         LoginRequest: {
             institucionId: components["schemas"]["Id"];
             /** @description Usuario o correo institucional. */
@@ -1209,6 +1652,8 @@ export interface components {
             area?: string;
             /** Format: date */
             vigenciaAccesoHasta?: string;
+            /** @description Solo para el especialista de imagenología (RADIOLOGO): modalidades que ve en su agenda e interpreta (`US` ultrasonido, `DX` radiografía, `CT` tomografía). Vacío o ausente, todas. En otros roles se ignora. */
+            modalidades?: ("US" | "DX" | "CT")[];
         };
         PersonalBaja: {
             motivo: string;
@@ -1235,15 +1680,93 @@ export interface components {
             sistema: components["schemas"]["SistemaDiagnostico"];
             /** @example E11 */
             codigo: string;
+            /**
+             * @description Solo en las peticiones: el código del otro catálogo que eligió el médico (CIE-11 si el diagnóstico es CIE-10, o al revés). Se valida contra ese catálogo (400 si no existe). Sin él se guarda el sugerido por la tabla de la OMS. La respuesta lo trae en `equivalencia`.
+             * @example 5A11
+             */
+            codigoEquivalente?: string;
             /** @description En las respuestas trae el nombre del catálogo. En las peticiones se ignora. */
             readonly descripcion: string;
             /** @description URI de la OMS de la categoría (solo CIE-11). Nula en CIE-10. En las respuestas trae la del catálogo; en las peticiones se ignora. */
             readonly uri?: string | null;
+            /** @description Equivalencia en el otro catálogo guardada junto al diagnóstico. Nula en registros anteriores a esta versión. */
+            readonly equivalencia?: components["schemas"]["EquivalenciaDiagnostico"] | null;
         };
         Especialidad: {
             id: components["schemas"]["Id"];
             clave: string;
             nombre: string;
+        };
+        Municipio: {
+            /**
+             * @description Clave geoestadística del INEGI de cinco dígitos.
+             * @example 09002
+             */
+            clave: string;
+            /** @example Azcapotzalco */
+            nombre: string;
+        };
+        Localidad: {
+            /**
+             * @description Clave geoestadística del INEGI de nueve dígitos.
+             * @example 090020001
+             */
+            clave: string;
+            /** @example Azcapotzalco */
+            nombre: string;
+            /**
+             * @example URBANO
+             * @enum {string}
+             */
+            ambito: "URBANO" | "RURAL";
+        };
+        Parentesco: {
+            /**
+             * Format: int32
+             * @example 1
+             */
+            id: number;
+            /** @example Cónyuge */
+            nombre: string;
+        };
+        ProcedimientoCie9: {
+            /**
+             * @description Código con punto, como se escribe en el expediente.
+             * @example 47.01
+             */
+            codigo: string;
+            /** @example Apendicectomía laparoscópica */
+            descripcion: string;
+        };
+        /** @description Página de procedimientos CIE-9-MC. */
+        PaginaProcedimientos: components["schemas"]["Pagina"] & {
+            contenido?: components["schemas"]["ProcedimientoCie9"][];
+        };
+        EstablecimientoSalud: {
+            /**
+             * @description Clave Única de Establecimientos de Salud (11 caracteres).
+             * @example ASCIJ000012
+             */
+            clave: string;
+            /** @example CENTROS DE INTEGRACIÓN JUVENIL, A.C. UNIDAD OPERATIVA AGUASCALIENTES */
+            nombre: string;
+            /** @example CENTROS DE INTEGRACION JUVENIL */
+            institucion?: string;
+            /**
+             * @description Clave geoestadística del municipio (5 dígitos).
+             * @example 01001
+             */
+            municipioClave?: string;
+            /** @example DE CONSULTA EXTERNA */
+            tipo?: string;
+            /** @example PRIMER NIVEL */
+            nivelAtencion?: string;
+            /** @example EN OPERACION */
+            estatus?: string;
+        };
+        /** @description Página de establecimientos de salud. */
+        PaginaEstablecimientos: components["schemas"]["Pagina"] & {
+            contenido?: components["schemas"]["EstablecimientoSalud"][];
         };
         /** @description Campos obligatorios del registro: los de la pantalla 02 más el correo y el domicilio. El segundo apellido, el teléfono, la ocupación, el contacto de emergencia y las alergias son opcionales, salvo que el paciente sea menor de 18 años: entonces el contacto de emergencia y de uno a dos tutores son obligatorios. Un adulto no lleva tutores. */
         PacienteAlta: {
@@ -1404,6 +1927,10 @@ export interface components {
             /** Format: date-time */
             registradoEn: string;
         };
+        AlergiasActualizacion: {
+            /** @description Texto libre; vacío o null = sin alergias conocidas. */
+            alergias?: string | null;
+        };
         MedicoSeguimientoAsignacion: {
             medicoId: components["schemas"]["Id"];
         };
@@ -1415,11 +1942,147 @@ export interface components {
             /** Format: int64 */
             notasEnBorrador: number;
         };
+        /** @description Datos generales del registro que se pueden corregir desde la recepción o la consulta. */
+        DatosGeneralesActualizacion: {
+            estadoCivil: components["schemas"]["EstadoCivil"];
+            ocupacion?: string | null;
+            /** Format: email */
+            correo: string;
+            telefono?: string | null;
+            domicilio: components["schemas"]["DomicilioPaciente"];
+            contactoEmergencia?: components["schemas"]["ContactoEmergencia"] | null;
+        };
+        /** @description Antecedentes gineco-obstétricos que captura el médico; todo es opcional. */
+        AntecedentesGinecoObstetricosActualizacion: {
+            menarcaEdad?: number | null;
+            ritmoMenstrual?: string | null;
+            /** Format: date */
+            fechaUltimaMenstruacion?: string | null;
+            inicioVidaSexualEdad?: number | null;
+            gestas?: number | null;
+            partos?: number | null;
+            cesareas?: number | null;
+            abortos?: number | null;
+            anticoncepcion?: string | null;
+            /** Format: date */
+            citologiaFecha?: string | null;
+            citologiaResultado?: string | null;
+            /** Format: date */
+            mastografiaFecha?: string | null;
+            mastografiaResultado?: string | null;
+            observaciones?: string | null;
+        };
+        /** @description Interrogatorio de la historia clínica (etapa 2); todo opcional mientras la nota es borrador. */
+        Interrogatorio: {
+            /** @enum {string|null} */
+            fuente?: "DIRECTO" | "INDIRECTO" | "MIXTO" | null;
+            /** @description Quién informa, si la fuente es indirecta o mixta. */
+            informanteNombre?: string | null;
+            informanteParentesco?: string | null;
+            inicio?: string | null;
+            evolucion?: string | null;
+            sintomas?: string | null;
+            tratamientosPrevios?: string | null;
+            estadoActual?: string | null;
+            /** @description Solo los aparatos y sistemas con alteraciones; los que faltan quedan «sin alteraciones». */
+            sistemasConHallazgos?: {
+                /** @enum {string} */
+                sistema: "CARDIOVASCULAR" | "RESPIRATORIO" | "DIGESTIVO" | "GENITOURINARIO" | "ENDOCRINO" | "NERVIOSO" | "MUSCULOESQUELETICO" | "PIEL_ANEXOS" | "HEMATOLOGICO" | "PSIQUICO" | "ORGANOS_SENTIDOS";
+                hallazgo: string;
+            }[];
+        };
+        InterrogatorioRespuesta: {
+            citaId: components["schemas"]["Id"];
+            registrado: boolean;
+            /** @description El médico que pregunta puede cambiarlo (es el de la cita y la nota no está firmada). */
+            editable: boolean;
+            interrogatorio?: components["schemas"]["Interrogatorio"] | null;
+            actualizadoPor?: string | null;
+            /** Format: date-time */
+            actualizadoEn?: string | null;
+        };
+        /** @description Exploración física (etapa 4); todo opcional mientras la nota es borrador. */
+        ExploracionFisica: {
+            habitusExterior?: string | null;
+            /** @description Si se exploraron los genitales (opcional en la consulta). */
+            genitalesExplorados?: boolean;
+            /** @description Solo los segmentos con hallazgos; los demás quedan «normales». */
+            segmentosConHallazgos?: {
+                /** @enum {string} */
+                segmento: "CABEZA" | "CUELLO" | "TORAX" | "ABDOMEN" | "EXTREMIDADES" | "GENITALES" | "NEUROLOGICO";
+                hallazgo: string;
+            }[];
+        };
+        ExploracionFisicaRespuesta: {
+            citaId: components["schemas"]["Id"];
+            registrada: boolean;
+            editable: boolean;
+            exploracion?: components["schemas"]["ExploracionFisica"] | null;
+            actualizadaPor?: string | null;
+            /** Format: date-time */
+            actualizadaEn?: string | null;
+        };
+        /** @description Pronóstico e indicación terapéutica (etapa 5); todo opcional mientras la nota es borrador. */
+        PronosticoTratamiento: {
+            /** @enum {string|null} */
+            pronosticoVida?: "BUENO" | "RESERVADO" | "MALO" | null;
+            /** @enum {string|null} */
+            pronosticoFuncion?: "BUENO" | "RESERVADO" | "MALO" | null;
+            comentarioPronostico?: string | null;
+            medicamentos?: {
+                /** @description Nombre y presentación. */
+                medicamento: string;
+                dosis: string;
+                /** @enum {string|null} */
+                via?: "ORAL" | "SUBLINGUAL" | "INTRAMUSCULAR" | "INTRAVENOSA" | "SUBCUTANEA" | "TOPICA" | "INHALADA" | "OFTALMICA" | "OTICA" | "NASAL" | "RECTAL" | "VAGINAL" | "OTRA" | null;
+                periodicidad: string;
+                duracion?: string | null;
+            }[];
+            medidasGenerales?: string | null;
+        };
+        PronosticoTratamientoRespuesta: {
+            citaId: components["schemas"]["Id"];
+            registrado: boolean;
+            editable: boolean;
+            pronosticoTratamiento?: components["schemas"]["PronosticoTratamiento"] | null;
+            actualizadoPor?: string | null;
+            /** Format: date-time */
+            actualizadoEn?: string | null;
+        };
+        AntecedentesGinecoObstetricos: {
+            pacienteId: components["schemas"]["Id"];
+            /** @description Falso si aún no se capturan; entonces los datos van nulos. */
+            registrados: boolean;
+            menarcaEdad?: number | null;
+            ritmoMenstrual?: string | null;
+            /** Format: date */
+            fechaUltimaMenstruacion?: string | null;
+            inicioVidaSexualEdad?: number | null;
+            gestas?: number | null;
+            partos?: number | null;
+            cesareas?: number | null;
+            abortos?: number | null;
+            anticoncepcion?: string | null;
+            /** Format: date */
+            citologiaFecha?: string | null;
+            citologiaResultado?: string | null;
+            /** Format: date */
+            mastografiaFecha?: string | null;
+            mastografiaResultado?: string | null;
+            observaciones?: string | null;
+            actualizadosPor?: string | null;
+            /** Format: date-time */
+            actualizadosEn?: string | null;
+        };
         MedicoAgenda: {
             id: components["schemas"]["Id"];
             nombreCompleto: string;
             especialidad?: string | null;
             consultorio?: string | null;
+            /** @description Nombres de la recepción y la enfermería activas que atienden el consultorio del médico: ellas confirman la llegada de sus citas en «Citas del consultorio». Vacío: el médico confirma la llegada. */
+            confirmanLlegada: string[];
+            /** @description Quien consulta (recepción o enfermería) atiende el consultorio de este médico. Para un médico, false. */
+            loAtiendes: boolean;
         };
         Disponibilidad: {
             medicoId: components["schemas"]["Id"];
@@ -1435,6 +2098,8 @@ export interface components {
             /** Format: date-time */
             fin: string;
             disponible: boolean;
+            /** @description Estado de la cita que ocupa el espacio, sin decir de quién es (reunión con el cliente del 04/12: en las horas que ya pasaron, la agenda dice «Atendido» si llegó y «No se presentó» si no). Nulo si está libre. */
+            estadoCita: components["schemas"]["EstadoCita"] | null;
         };
         /** @enum {string} */
         TipoCita: "PRIMERA_VEZ" | "SUBSECUENTE";
@@ -1470,6 +2135,8 @@ export interface components {
             /** Format: date-time */
             nuevoInicio: string;
             motivo: string;
+            /** @description Primera vez o subsecuente (al reprogramar se pregunta). Define la duración de la nueva cita. Sin él, el de la cita original. */
+            tipo?: components["schemas"]["TipoCita"];
         };
         CancelacionCita: {
             motivo: string;
@@ -1482,6 +2149,13 @@ export interface components {
             presionDiastolicaMmHg?: number;
             oxigenacionPorciento?: number;
             frecuenciaCardiacaLpm?: number;
+            /** @description Frecuencia respiratoria en respiraciones por minuto (etapa 4 de la historia clínica). */
+            frecuenciaRespiratoriaRpm?: number;
+            /** @description Temperatura corporal en °C, con a lo más un decimal. */
+            temperaturaC?: number;
+        };
+        CitasConSomatometria: {
+            citaIds: number[];
         };
         RegistroSomatometria: {
             citaId: components["schemas"]["Id"];
@@ -1498,6 +2172,8 @@ export interface components {
             presionDiastolicaMmHg?: components["schemas"]["ValorSomatometria"];
             oxigenacionPorciento?: components["schemas"]["ValorSomatometria"];
             frecuenciaCardiacaLpm?: components["schemas"]["ValorSomatometria"];
+            frecuenciaRespiratoriaRpm?: components["schemas"]["ValorSomatometria"];
+            temperaturaC?: components["schemas"]["ValorSomatometria"];
         };
         /** @description Valor medido. Null si ese valor no se registró. El peso lleva `rangoReferencia` y `estado`; la estatura no los lleva. */
         ValorSomatometria: {
@@ -1521,6 +2197,8 @@ export interface components {
             presionDiastolicaMmHg: components["schemas"]["RangoReferencia"] | null;
             oxigenacionPorciento: components["schemas"]["RangoReferencia"] | null;
             frecuenciaCardiacaLpm: components["schemas"]["RangoReferencia"] | null;
+            frecuenciaRespiratoriaRpm: components["schemas"]["RangoReferencia"] | null;
+            temperaturaC: components["schemas"]["RangoReferencia"] | null;
             imcMinimo: number | null;
             imcMaximo: number | null;
             imcMaximoTallaBaja: number | null;
@@ -1620,6 +2298,66 @@ export interface components {
                 id: components["schemas"]["Id"];
                 nombre: string;
             };
+        };
+        ResumenClinico: {
+            citaId: components["schemas"]["Id"];
+            alergias: string | null;
+            somatometria: components["schemas"]["SomatometriaResumen"] | null;
+            /** @description Diagnósticos de las notas firmadas vigentes del paciente, de la firma más reciente a la más antigua. */
+            diagnosticos: components["schemas"]["DiagnosticoNotaResumen"][];
+            /** @description Estudios del paciente de laboratorio e imagenología de cualquier médico de la institución, del más reciente al más antiguo. Sin valores de resultados ni texto de informes. */
+            estudios: components["schemas"]["EstudioResumenClinico"][];
+        };
+        SomatometriaResumen: {
+            /** Format: date-time */
+            registradaEn: string;
+            registradaPor: string;
+            medidas: components["schemas"]["MedidaSomatometria"][];
+        };
+        MedidaSomatometria: {
+            nombre: string;
+            valor: number;
+            unidad: string;
+            minimo: number | null;
+            maximo: number | null;
+            /** @enum {string} */
+            marca: "EN_RANGO" | "ALTO" | "BAJO" | "SIN_RANGO";
+        };
+        DiagnosticoNotaResumen: {
+            notaId: components["schemas"]["Id"];
+            /**
+             * Format: date-time
+             * @description Momento en que se firmó la nota.
+             */
+            fecha: string;
+            medico: components["schemas"]["MedicoNotaResumen"];
+            diagnosticoPresuntivo: components["schemas"]["Diagnostico"];
+            diagnosticoFinal: components["schemas"]["Diagnostico"] | null;
+        };
+        MedicoNotaResumen: {
+            id: components["schemas"]["Id"];
+            nombre: string;
+            cedulaProfesional: string;
+        };
+        /** @enum {string} */
+        TipoEstudioClinico: "LABORATORIO" | "IMAGEN";
+        /** @enum {string} */
+        SituacionEstudio: "SOLICITADO" | "EN_CURSO" | "LISTO";
+        EstudioResumenClinico: {
+            ordenId: components["schemas"]["Id"];
+            tipo: components["schemas"]["TipoEstudioClinico"];
+            estudio: string;
+            folioSolicitud: string;
+            /** Format: date-time */
+            fechaSolicitud: string;
+            /**
+             * Format: date-time
+             * @description Fecha y hora programadas de la orden.
+             */
+            fechaHora: string;
+            medicoSolicitante: components["schemas"]["MedicoNotaResumen"];
+            estadoOrden: string;
+            situacion: components["schemas"]["SituacionEstudio"];
         };
         /** @description Filtros de la bitácora. Todos opcionales. */
         FiltrosBitacora: {
@@ -2256,6 +2994,151 @@ export interface operations {
             500: components["responses"]["ErrorServidor"];
         };
     };
+    listarMunicipios: {
+        parameters: {
+            query: {
+                /** @description Clave INEGI de la entidad (01 a 32), la misma que devuelve /catalogos/entidades-federativas. */
+                entidad: string;
+                /** @description Texto a buscar en el nombre. Con menos de dos caracteres se listan todos. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Municipios de la entidad. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Municipio"][];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    listarLocalidades: {
+        parameters: {
+            query: {
+                /** @description Clave geoestadística del municipio (cinco dígitos), la que devuelve /catalogos/municipios. */
+                municipio: string;
+                /** @description Texto a buscar en el nombre. Con menos de dos caracteres se listan todas. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Localidades urbanas del municipio. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Localidad"][];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    listarParentescos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Parentescos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Parentesco"][];
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    buscarProcedimientos: {
+        parameters: {
+            query?: {
+                /** @description Texto a buscar en el código o el nombre. Sin texto responde una página vacía. */
+                q?: string;
+                /** @description Número de página, desde 0. */
+                pagina?: components["parameters"]["Pagina"];
+                /** @description Elementos por página (de 1 a 100). */
+                tamano?: components["parameters"]["Tamano"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de procedimientos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaProcedimientos"];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    buscarEstablecimientos: {
+        parameters: {
+            query?: {
+                /** @description Texto a buscar en la clave o el nombre. Sin texto responde una página vacía. */
+                q?: string;
+                /** @description Clave INEGI de la entidad (01 a 32) para acotar la búsqueda. */
+                entidad?: string;
+                /** @description Número de página, desde 0. */
+                pagina?: components["parameters"]["Pagina"];
+                /** @description Elementos por página (de 1 a 100). */
+                tamano?: components["parameters"]["Tamano"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de establecimientos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaEstablecimientos"];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
     buscarPacientes: {
         parameters: {
             query?: {
@@ -2419,6 +3302,395 @@ export interface operations {
             500: components["responses"]["ErrorServidor"];
         };
     };
+    cambiarAlergias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlergiasActualizacion"];
+            };
+        };
+        responses: {
+            /** @description Alergias actualizadas. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paciente"];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    corregirDatosGenerales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosGeneralesActualizacion"];
+            };
+        };
+        responses: {
+            /** @description Datos generales corregidos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paciente"];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    obtenerInterrogatorio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Interrogatorio de la consulta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterrogatorioRespuesta"];
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    guardarInterrogatorio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Interrogatorio"];
+            };
+        };
+        responses: {
+            /** @description Interrogatorio guardado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterrogatorioRespuesta"];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    obtenerExploracionFisica: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exploración física de la consulta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExploracionFisicaRespuesta"];
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    guardarExploracionFisica: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExploracionFisica"];
+            };
+        };
+        responses: {
+            /** @description Exploración física guardada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExploracionFisicaRespuesta"];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    obtenerPronosticoTratamiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pronóstico e indicación terapéutica de la consulta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PronosticoTratamientoRespuesta"];
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    guardarPronosticoTratamiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PronosticoTratamiento"];
+            };
+        };
+        responses: {
+            /** @description Pronóstico e indicación terapéutica guardados. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PronosticoTratamientoRespuesta"];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    descargarHistoriaClinicaPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF de la consulta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    obtenerAntecedentesGinecoObstetricos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Antecedentes gineco-obstétricos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AntecedentesGinecoObstetricos"];
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    registrarAntecedentesGinecoObstetricos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AntecedentesGinecoObstetricosActualizacion"];
+            };
+        };
+        responses: {
+            /** @description Antecedentes gineco-obstétricos guardados. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AntecedentesGinecoObstetricos"];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    obtenerAntecedentes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Antecedentes del paciente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Antecedentes"];
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    registrarAntecedentes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AntecedentesEntrada"];
+            };
+        };
+        responses: {
+            /** @description Antecedentes guardados. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Antecedentes"];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
     obtenerFotoPaciente: {
         parameters: {
             query?: never;
@@ -2559,6 +3831,8 @@ export interface operations {
                 medicoId: components["schemas"]["Id"];
                 /** @description Día a consultar. */
                 fecha: string;
+                /** @description Tipo de la cita que se quiere agendar; define la duración de los espacios. */
+                tipo?: components["schemas"]["TipoCita"];
             };
             header?: never;
             path?: never;
@@ -2644,6 +3918,33 @@ export interface operations {
             403: components["responses"]["SinPermiso"];
             404: components["responses"]["NoEncontrado"];
             409: components["responses"]["ChoqueDeHorario"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    listarCitasProximasDePaciente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Próximas citas del paciente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cita"][];
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
             500: components["responses"]["ErrorServidor"];
         };
     };
@@ -2792,6 +4093,33 @@ export interface operations {
             500: components["responses"]["ErrorServidor"];
         };
     };
+    obtenerResumenClinico: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resumen clínico del paciente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenClinico"];
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
     obtenerSomatometria: {
         parameters: {
             query?: never;
@@ -2876,6 +4204,33 @@ export interface operations {
             401: components["responses"]["NoAutenticado"];
             403: components["responses"]["SinPermiso"];
             404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    citasConSomatometria: {
+        parameters: {
+            query?: {
+                /** @description Id de una cita; se repite por cada cita (`?citaId=1&citaId=2`). */
+                citaId?: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ids de las citas consultadas que ya tienen somatometría, en orden ascendente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitasConSomatometria"];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
             500: components["responses"]["ErrorServidor"];
         };
     };

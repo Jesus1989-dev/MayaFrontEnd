@@ -242,6 +242,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ordenes-laboratorio/{id}/sin-horario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Avisar al médico que no hay horario disponible
+         * @description La recepción no encontró horario disponible para el estudio y avisa al médico que lo pidió (aviso `SIN_HORARIO`). Solo de una orden por programar (`POR_REPROGRAMAR` o `NO_SE_PRESENTO`) (409 `transicion-no-valida`). Si ya hay un aviso «sin horario» de esa orden que el médico no ha visto, no se crea otro. Queda en la bitácora. Roles permitidos: RECEPCION_LABORATORIO.
+         */
+        post: operations["avisarSinHorarioLaboratorio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ordenes-laboratorio/{id}/no-procede": {
         parameters: {
             query?: never;
@@ -489,10 +512,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/equipos-laboratorio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Equipos del laboratorio con su estado
+         * @description Equipos del laboratorio (analizadores) con su estado en la institución: disponible o fuera de servicio, con el motivo (sin reactivos o insumos, mantenimiento, descompuesto u otro), las observaciones y desde cuándo, y si es fijo (nunca puede quedar fuera de servicio). Pantalla «Equipos»: consulta para la recepción de laboratorio, control para el laboratorista (reunión con el cliente del 04/12). No queda en la bitácora. Roles permitidos: ADMINISTRADOR, RECEPCION_LABORATORIO, LABORATORISTA.
+         */
+        get: operations["listarEquiposLaboratorio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/equipos-laboratorio/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Poner un equipo disponible o fuera de servicio
+         * @description Fuera de servicio pide `motivo` (400 sin él) y, con `OTRO`, `observaciones` (400 sin ellas). Un equipo fijo no puede quedar fuera de servicio: 409 `equipo-fijo`. El cambio queda en la bitácora con el estado, el motivo y las observaciones anteriores y nuevos; si el estado no cambia, no se registra nada. Roles permitidos: ADMINISTRADOR y LABORATORISTA.
+         */
+        put: operations["cambiarEstadoEquipoLaboratorio"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/laboratorio/configuracion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar la configuración de cupo del laboratorio
+         * @description Devuelve el cupo de pacientes por horario (5 por omisión) y la duración de cada tramo en minutos (20 por omisión) de la institución del usuario. La consulta queda en la bitácora. Roles permitidos: ADMINISTRADOR, RECEPCION_LABORATORIO.
+         */
+        get: operations["obtenerConfiguracionLaboratorio"];
+        /**
+         * Actualizar la configuración de cupo del laboratorio
+         * @description Fija el cupo de pacientes por horario (1 a 100) y los minutos entre horarios (5 a 120) para la institución del usuario. No mueve órdenes ya programadas. Si cambia algún valor, el cambio queda en la bitácora. Roles permitidos: ADMINISTRADOR.
+         */
+        put: operations["actualizarConfiguracionLaboratorio"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Equipo del laboratorio con su estado en la institución. */
+        EquipoLaboratorio: {
+            /** Format: int64 */
+            id: number;
+            /** @example QC-1 */
+            codigo: string;
+            /** @example Analizador de química clínica */
+            nombre: string;
+            /** @description Equipo fijo; nunca puede quedar fuera de servicio. */
+            fijo: boolean;
+            estado: components["schemas"]["EstadoEquipoLaboratorio"];
+            /** @description Por qué está fuera de servicio; nulo si está disponible. */
+            motivo: components["schemas"]["MotivoFueraDeServicioEquipo"] | null;
+            /** @description Detalle del motivo; nulo si está disponible. */
+            observaciones: string | null;
+            /**
+             * Format: date-time
+             * @description Desde cuándo está fuera de servicio; nulo si está disponible.
+             */
+            desde: string | null;
+        };
+        /** @enum {string} */
+        EstadoEquipoLaboratorio: "DISPONIBLE" | "FUERA_DE_SERVICIO";
+        /**
+         * @description Por qué un equipo está fuera de servicio.
+         * @enum {string}
+         */
+        MotivoFueraDeServicioEquipo: "SIN_REACTIVOS" | "SIN_INSUMOS" | "MANTENIMIENTO" | "DESCOMPUESTO" | "CALIBRACION" | "LIMPIEZA" | "FALLA_ELECTRICA" | "SIN_PERSONAL" | "ACTUALIZACION" | "OTRO";
+        /** @description Configuración del cupo de pacientes por horario en laboratorio. */
+        ConfiguracionLaboratorio: {
+            /**
+             * @default 10
+             * @example 10
+             */
+            pacientesPorHorario: number;
+            /**
+             * @description Minutos entre horarios de toma; el administrador elige 15 o 20.
+             * @default 20
+             * @example 20
+             * @enum {integer}
+             */
+            minutosEntreHorarios: 15 | 20;
+        };
         /** @description Error en formato RFC 9457. `folio` aparece en todos los 5xx. */
         ProblemDetail: {
             /**
@@ -748,7 +881,7 @@ export interface components {
          */
         VistaTrabajo: "TRABAJO" | "EN_PROCESO" | "POR_VALIDAR";
         /** @enum {string} */
-        TipoAviso: "RESULTADO" | "NO_PROCEDE";
+        TipoAviso: "RESULTADO" | "NO_PROCEDE" | "SIN_HORARIO";
         /**
          * @description `PENDIENTE` (la orden llegó; la muestra tiene folio y aún no se toma), `TOMADA` (con hora, enviada a su equipo y sin resultados), `EN_PROCESO` (el equipo entregó resultados y no se ha firmado) y `VALIDADA` (informe firmado).
          * @enum {string}
@@ -1342,6 +1475,32 @@ export interface operations {
             500: components["responses"]["ErrorServidor"];
         };
     };
+    avisarSinHorarioLaboratorio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Médico avisado. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
     registrarNoProcedeOrdenLaboratorio: {
         parameters: {
             query?: never;
@@ -1670,6 +1829,119 @@ export interface operations {
             401: components["responses"]["NoAutenticado"];
             403: components["responses"]["SinPermiso"];
             404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    listarEquiposLaboratorio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Equipos del laboratorio. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipoLaboratorio"][];
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    cambiarEstadoEquipoLaboratorio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    estado: components["schemas"]["EstadoEquipoLaboratorio"];
+                    /** @description Obligatorio con `FUERA_DE_SERVICIO`; se ignora con `DISPONIBLE`. */
+                    motivo?: components["schemas"]["MotivoFueraDeServicioEquipo"] | null;
+                    /** @description Detalle del motivo; obligatorio con `OTRO`. */
+                    observaciones?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Equipo con su nuevo estado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipoLaboratorio"];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    obtenerConfiguracionLaboratorio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configuración vigente de laboratorio en la institución. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracionLaboratorio"];
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    actualizarConfiguracionLaboratorio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfiguracionLaboratorio"];
+            };
+        };
+        responses: {
+            /** @description Configuración actualizada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracionLaboratorio"];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
             500: components["responses"]["ErrorServidor"];
         };
     };

@@ -58,7 +58,7 @@
 
 .cabecera-paciente__alergias input {
   padding: 8px 10px;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-campo);
   border-radius: var(--radio-control);
   background: var(--fondo);
   color: var(--texto);
@@ -182,7 +182,7 @@
 
 .diagnostico__entrada {
   padding: 12px;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-campo);
   border-radius: var(--radio-control);
   background: var(--superficie);
   color: var(--texto);
@@ -197,7 +197,7 @@
   margin: 0;
   padding: 4px;
   list-style: none;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-campo);
   border-radius: var(--radio-control);
   background: var(--superficie-alta);
   max-height: 240px;
@@ -237,35 +237,26 @@
   color: var(--enlace);
 }
 
-.segmentado {
-  display: inline-flex;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-control);
-  overflow: hidden;
-}
-
-.segmentado__opcion {
-  padding: 6px 12px;
-  border: 0;
-  background: transparent;
+.diagnostico__catalogos {
+  font-size: 12px;
   color: var(--texto-tenue);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
-.segmentado__opcion--activa {
-  background: var(--acento);
-  color: var(--texto-sobre-acento);
+/* El código CIE-11 asociado, debajo del CIE-10. */
+.diagnostico__equivalente {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--texto-tenue);
 }
+
 
 .nota-previa {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 12px;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-campo);
   border-radius: var(--radio-control);
 }
 
@@ -321,7 +312,7 @@
 
 .adenda-form textarea {
   padding: 10px;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-campo);
   border-radius: var(--radio-control);
   background: var(--fondo);
   color: var(--texto);
@@ -332,4 +323,440 @@
   .consulta__cuerpo {
     grid-template-columns: 1fr;
   }
+}
+
+/* Antecedentes NOM-024 dentro de la nota (demo con el cliente del 04/12). */
+.antecedentes {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--radio-control);
+}
+
+.antecedentes legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+
+.antecedentes__estado {
+  margin-left: 8px;
+}
+
+.antecedentes .boton {
+  justify-self: start;
+}
+
+/* Pregunta al iniciar la consulta sin somatometría. */
+.pregunta-somatometria {
+  border-left: 4px solid var(--aviso, var(--acento));
+}
+
+/* Los dos códigos de cada diagnóstico, CIE-10 y CIE-11, lado a lado (pedido del 05/12). */
+/* CIE-11 debajo de CIE-10 (pedido del 05/12). */
+.diagnostico__dos {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.diagnostico__titulo {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.diagnostico__catalogo {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+/* Estudios que no se realizaron y regresaron al médico (demo con el cliente del 04/12). */
+.no-realizados {
+  border-left: 4px solid var(--peligro);
+}
+
+.no-realizados__lista {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.no-realizados__lista li {
+  display: grid;
+  gap: 2px;
+}
+
+.no-realizados__motivo {
+  font-size: 13px;
+  color: var(--peligro);
+}
+
+/* Ficha de identificación heredada del registro (NOM-004, etapa 1) */
+.ficha {
+  padding: 14px 20px;
+}
+
+.ficha__titulo {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ficha__origen {
+  color: var(--texto-tenue);
+  font-weight: 400;
+  font-size: 14px;
+}
+
+.ficha__datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px 20px;
+  margin: 14px 0 0;
+}
+
+.ficha__datos dt {
+  color: var(--texto-tenue);
+  font-size: 13px;
+}
+
+.ficha__datos dd {
+  margin: 2px 0 0;
+}
+
+.ficha__ancho {
+  grid-column: span 2;
+}
+
+.ficha__sin {
+  color: var(--texto-tenue);
+  font-style: italic;
+}
+
+.ficha__nota {
+  margin: 12px 0 0;
+  color: var(--texto-tenue);
+  font-size: 13px;
+}
+
+.ficha__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ficha__pie .ficha__nota {
+  margin: 0;
+}
+
+.ficha__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.ficha__grupo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ficha__grupo legend {
+  grid-column: 1 / -1;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.ficha__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.gineco {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+
+.gineco__cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--radio-control);
+}
+
+.gineco__cuerpo > .campo {
+  align-self: stretch;
+}
+
+.gineco__grupo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px 16px;
+  align-self: stretch;
+}
+
+.interrogatorio {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.interrogatorio > .boton {
+  align-self: flex-start;
+}
+
+.interrogatorio__fuente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+}
+
+.interrogatorio__etiqueta,
+.interrogatorio__subtitulo {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+
+.interrogatorio__grupo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px 16px;
+}
+
+.interrogatorio__sistemas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.interrogatorio__sistemas li {
+  display: grid;
+  grid-template-columns: minmax(170px, 210px) auto 1fr;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.interrogatorio__sistema {
+  font-weight: 500;
+}
+
+@media (max-width: 720px) {
+  .interrogatorio__sistemas li {
+    grid-template-columns: 1fr auto;
+  }
+
+  .interrogatorio__sistemas li textarea {
+    grid-column: 1 / -1;
+  }
+}
+
+.antecedentes-completos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.antecedentes-completos > .boton {
+  align-self: flex-start;
+}
+
+.antecedentes-completos__grupo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borde-campo);
+}
+
+.antecedentes-completos__grupo > .boton {
+  align-self: flex-start;
+}
+
+.antecedentes-completos__grupo h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.antecedentes-completos__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.antecedentes-completos__familiar,
+.antecedentes-completos__rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  align-items: end;
+  gap: 8px 14px;
+}
+
+.antecedentes-completos__quitar {
+  justify-self: start;
+  margin-bottom: 10px;
+}
+
+.nota__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nota__titulo h2 {
+  margin: 0;
+}
+
+.desplegable {
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--radio-control);
+  margin: 4px 0;
+}
+
+.desplegable__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.desplegable[open] > .desplegable__titulo {
+  border-bottom: 1px solid var(--borde-campo);
+}
+
+.desplegable__cuerpo {
+  padding: 10px 14px 14px;
+}
+
+.desplegable__cuerpo > fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.desplegable__cuerpo > fieldset > legend {
+  display: none;
+}
+
+.casillas-con-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.casillas-con-campo li {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) 1fr;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+@media (max-width: 720px) {
+  .casillas-con-campo li {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gineco__titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.notas-previas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nota-previa summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  cursor: pointer;
+}
+
+.nota-previa__diagnostico {
+  flex-basis: 100%;
+  font-size: 13px;
+}
+
+.nota-previa__contenido {
+  margin: 8px 0 0;
+}
+
+.nota-previa__contenido dt {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.nota-previa__contenido dd {
+  margin: 0 0 6px;
+  white-space: pre-wrap;
+}
+
+.casillas-con-campo textarea {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--radio-control);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.desplegable__titulo {
+  list-style: none;
+}
+
+.desplegable__titulo::-webkit-details-marker {
+  display: none;
+}
+
+.desplegable__titulo::before {
+  content: '▸';
+  display: inline-block;
+  width: 1em;
+  transition: transform 0.15s;
+}
+
+.desplegable[open] > .desplegable__titulo::before {
+  transform: rotate(90deg);
 }

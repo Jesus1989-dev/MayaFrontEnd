@@ -28,7 +28,7 @@ export const NOMBRE_ROL: Record<Rol, string> = {
   MEDICO: 'Médico',
   RECEPCION_LABORATORIO: 'Recepción de laboratorio',
   LABORATORISTA: 'Laboratorista',
-  RECEPCION_GABINETE: 'Recepción de gabinete',
+  RECEPCION_GABINETE: 'Recepción de imagenología',
   ESPECIALISTA_IMAGEN: 'Especialista en imagen',
   AUDITOR: 'Auditoría · solo lectura',
   ADMIN: 'Administrador',
@@ -66,12 +66,16 @@ export const MENUS: Record<Rol, OpcionMenu[]> = {
     { etiqueta: 'Programar estudios', ruta: '/estudios/programar' },
     { etiqueta: 'Confirmar llegada', ruta: '/laboratorio/llegadas' },
     { etiqueta: 'Agenda de estudios', ruta: '/estudios/agenda' },
+    // Equipos del laboratorio (consulta; maya-main, reunión del 04/12).
+    ...(esMayaMain() ? [{ etiqueta: 'Equipos', ruta: '/laboratorio/equipos' }] : []),
   ],
   LABORATORISTA: [
-    { etiqueta: 'Agenda de hoy', ruta: '/laboratorio/agenda' },
+    { etiqueta: 'Agenda', ruta: '/laboratorio/agenda' },
     { etiqueta: 'Lista de trabajo', ruta: '/laboratorio/trabajo' },
     { etiqueta: 'Muestra en proceso', ruta: '/laboratorio/muestra' },
     { etiqueta: 'Por validar', ruta: '/laboratorio/validar' },
+    // Control de los equipos del laboratorio (maya-main, reunión del 04/12).
+    ...(esMayaMain() ? [{ etiqueta: 'Equipos', ruta: '/laboratorio/equipos' }] : []),
   ],
   RECEPCION_GABINETE: [
     { etiqueta: 'Programar estudios', ruta: '/estudios/programar' },
@@ -80,7 +84,16 @@ export const MENUS: Record<Rol, OpcionMenu[]> = {
     { etiqueta: 'Salas y equipos', ruta: '/gabinete/salas' },
   ],
   ESPECIALISTA_IMAGEN: [
-    { etiqueta: 'Agenda de hoy', ruta: '/imagen/agenda' },
+    // «Agenda de estudios» (pedido de Angie, 07/12): la misma agenda por día, con buscador.
+    { etiqueta: 'Agenda de estudios', ruta: '/imagen/agenda' },
+    // Control de las salas (maya-main, reunión del 04/12): la recepción solo las consulta.
+    ...(esMayaMain()
+      ? [
+          { etiqueta: 'Salas y equipos', ruta: '/gabinete/salas' },
+          // Aviso rápido de avería o falta de insumos (pedido del cliente): pone la sala fuera de servicio.
+          { etiqueta: 'Avería o falta de insumos', ruta: '/imagen/averias' },
+        ]
+      : []),
   ],
   AUDITOR: [
     { etiqueta: 'Bitácora general', ruta: '/auditoria/bitacora' },
@@ -93,6 +106,8 @@ export const MENUS: Record<Rol, OpcionMenu[]> = {
     { etiqueta: 'Bajas', ruta: '/admin/bajas' },
     { etiqueta: 'Bitácora', ruta: '/admin/bitacora' },
     { etiqueta: 'Configuración del portal', ruta: '/admin/portal' },
+    // Cupo y minutos de los horarios de laboratorio (pedido de Angie, 07/12; maya-main).
+    ...(esMayaMain() ? [{ etiqueta: 'Configuración de laboratorio', ruta: '/admin/laboratorio' }] : []),
     { etiqueta: 'Salas y equipos', ruta: '/gabinete/salas' },
   ],
 }

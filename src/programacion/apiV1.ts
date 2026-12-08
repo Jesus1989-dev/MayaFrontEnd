@@ -7,11 +7,10 @@
  * la pantalla (pendientes por solicitud, bloque de laboratorio, bloques de imagen, horarios y agenda).
  *
  * Diferencias con el backend actual:
- * - Los horarios se calculan aquí (laboratorio cada 20 min de 07:00 a 13:20; imagen cada 30 min de 08:00 a 15:30) y
+ * - Los horarios se calculan aquí (laboratorio cada 15 o 20 min según la configuración, de 07:00 a 13:20; imagen cada 30 min de 08:00 a 15:30) y
  *   en imagen se marcan ocupados los de la misma sala con la agenda de ese día. Laboratorio no tiene cupo por módulo.
- * - La sala de imagen es la de su estudio (maya-main tiene tres salas fijas); no hay módulos de toma.
+ * - Las salas de imagen son las de la modalidad del estudio (GET /salas-imagen); se elige una al programar.
  * - El turno de urgencias programa la orden para este momento.
- * - El aviso «sin horario» al médico no existe en maya-main: no hace nada.
  */
 import { rolDelToken } from '../shared/api/backend'
 import { ApiError, api } from '../shared/api/cliente'
@@ -29,6 +28,7 @@ import type {
   Programa,
   Programado,
   ResultadoProgramacion,
+  SalaEstudio,
   TipoEstudio,
   VistaEstudio,
   VistaSolicitudProgramar,
@@ -38,10 +38,11 @@ type PendienteLabV1 = Lab['schemas']['OrdenLaboratorioPorProgramar']
 type GrupoHoyLabV1 = Lab['schemas']['GrupoOrdenesHoy']
 type PendienteImgV1 = Img['schemas']['OrdenImagenPorProgramar']
 type HoyImgV1 = Img['schemas']['OrdenesImagenHoy']
+type SalaImgV1 = Img['schemas']['SalaConEstado']
 
 /** Las solicitudes de imagen se identifican en la pantalla con su id más este desplazamiento. */
 const DESPLAZAMIENTO_IMAGEN = 1_000_000
-const LUGAR_LABORATORIO = 'Laboratorio clínico'
+export const LUGAR_LABORATORIO = 'Laboratorio clínico'
 
 const dos = (n: number) => String(n).padStart(2, '0')
 const hoyIso = () => {
@@ -94,7 +95,7 @@ const ETIQUETA: Record<EstadoOrden, string> = {
   POR_LLEGAR: 'Programada',
   EN_LABORATORIO: 'En laboratorio',
   NO_SE_PRESENTO: 'No se presentó',
-  EN_GABINETE: 'En gabinete',
+  EN_GABINETE: 'En imagenología',
   REALIZADO: 'Realizado',
   VALIDADA: 'Validada',
   CANCELADA: 'Cancelada',
@@ -108,7 +109,7 @@ export async function pendientes(): Promise<Pendiente[]> {
     const actual = porSolicitud.get(id)
     if (actual) {
       actual.estudios.push(p.orden.estudio.nombre)
-      actual.noProcedio ||= p.orden.estado === 'NO_SE_PRESENTO'
+      actual.noProcedio ||= porReprogramar(p.orden.estado)
       continue
     }
     porSolicitud.set(id, {
@@ -122,7 +123,7 @@ export async function pendientes(): Promise<Pendiente[]> {
       medico: p.medico.nombre,
       estudios: [p.orden.estudio.nombre],
       motivoUrgencia: p.motivoUrgencia ?? null,
-      noProcedio: p.orden.estado === 'NO_SE_PRESENTO',
+      noProcedio: porReprogramar(p.orden.estado),
     })
   }
   for (const p of img) {
@@ -143,7 +144,7 @@ export async function pendientes(): Promise<Pendiente[]> {
       medico: p.orden.medico.nombre,
       estudios: [p.orden.estudio.nombre],
       motivoUrgencia: p.motivoUrgencia ?? null,
-      noProcedio: p.orden.estado === 'NO_SE_PRESENTO',
+      noProcedio: porReprogramar(p.orden.estado),
     })
   }
   // Las urgentes primero y después por antigüedad (como maya-main ordena cada lista).
@@ -232,13 +233,14 @@ async function solicitudPorProgramar(id: number): Promise<VistaSolicitudPrograma
   const ordenes = img.filter((p) => p.orden.solicitudId + DESPLAZAMIENTO_IMAGEN === id)
   if (!ordenes.length) throw new ApiError(404, 'NO_ENCONTRADO', 'Esa solicitud ya no tiene estudios por programar.')
   const p = ordenes[0]
+  const todasLasSalas = await salasImagen()
   const imagen: BloqueImagen[] = ordenes.map((o) => ({
     ordenId: o.orden.id,
     folio: o.orden.folioSolicitud,
     estudio: o.orden.estudio.nombre,
     modalidad: o.orden.estudio.modalidad,
     prioridad: o.prioridad as Prioridad,
-    salas: [{ id: 1, clave: o.orden.sala.codigo, equipo: o.orden.sala.nombre, disponible: true }],
+    salas: salasParaEstudio(todasLasSalas, o.orden.estudio.modalidad, o.orden.sala.codigo, o.orden.sala.nombre),
     indicaciones: null,
     sinHorarioHoy: false,
     propuesta: null,
@@ -250,7 +252,7 @@ async function solicitudPorProgramar(id: number): Promise<VistaSolicitudPrograma
     prioridad: p.prioridad as Prioridad,
     motivoUrgencia: p.motivoUrgencia ?? null,
     diagnostico: null,
-    paciente: { id: p.orden.paciente.id, nombre: p.orden.paciente.nombre, edad: 0, expediente: p.orden.paciente.numeroExpediente, curp: '' },
+    paciente: { id: p.orden.paciente.id, nombre: p.orden.paciente.nombre, edad: null, expediente: p.orden.paciente.numeroExpediente, curp: '' },
     medico: p.orden.medico.nombre,
     especialidad: null,
     estudios: ordenes.map((o) => ({
@@ -283,16 +285,83 @@ function horas(inicio: string, fin: string, minutos: number): string[] {
   return lista
 }
 
-export async function horarios(tipo: TipoEstudio, fecha: string, opciones: { orden?: number }): Promise<{ fecha: string; horarios: Horario[] }> {
+/**
+ * La orden volvió a la recepción para reprogramarla: no se presentó o no procedió por el paciente (revisión del 06/12:
+ * solo se marcaba la primera).
+ */
+const porReprogramar = (estado: string) => estado === 'NO_SE_PRESENTO' || estado === 'POR_REPROGRAMAR'
+
+/** Tramo del día (desde la medianoche) al que pertenece una hora «hh:mm», como el cupo del backend. */
+function tramo(hora: string, minutos: number) {
+  const [h, m] = hora.split(':').map(Number)
+  return Math.floor((h * 60 + m) / minutos)
+}
+
+/**
+ * Pacientes distintos por tramo con órdenes por llegar, que llegaron o ya realizadas: la regla del cupo de maya-main
+ * (revisión del 06/12: la pantalla ofrecía horarios llenos y el backend los rechazaba). La lista del día no dice la
+ * prioridad, así que también cuentan las urgencias (que el backend no cuenta): se marca lleno de más, nunca de menos.
+ */
+export function ocupacionLaboratorio(grupos: GrupoHoyLabV1[], minutos: number): Map<number, number> {
+  const pacientes = new Map<number, Set<number>>()
+  for (const g of grupos) {
+    if (!g.hora || !g.ordenes.some((o) => o.estado === 'POR_LLEGAR' || o.estado === 'LLEGO' || o.estado === 'REALIZADA')) continue
+    const t = tramo(horaLocal(g.hora), minutos)
+    pacientes.set(t, (pacientes.get(t) ?? new Set()).add(g.paciente.id))
+  }
+  return new Map([...pacientes].map(([t, ids]) => [t, ids.size]))
+}
+
+/** Salas de imagen con su estado (la recepción las consulta); sin permiso, ninguna. */
+async function salasImagen(): Promise<SalaImgV1[]> {
+  return api.get<SalaImgV1[]>('/api/v1/salas-imagen').catch(() => [])
+}
+
+/**
+ * Salas que pueden hacer el estudio (las de su modalidad), la actual primero (pedido del 06/12: elegir entre varias
+ * salas). Las que están fuera de servicio salen, pero no disponibles. Sin catálogo, solo la sala actual.
+ */
+export function salasParaEstudio(salas: SalaImgV1[], modalidad: string, actual: string, nombreActual: string): SalaEstudio[] {
+  const deModalidad = salas
+    .filter((s) => s.modalidad === modalidad)
+    .map((s) => ({ id: s.id, clave: s.codigo, equipo: s.nombre, disponible: s.estado === 'DISPONIBLE' }))
+  if (!deModalidad.length) return [{ id: 1, clave: actual, equipo: nombreActual, disponible: true }]
+  return [...deModalidad.filter((s) => s.clave === actual), ...deModalidad.filter((s) => s.clave !== actual)]
+}
+
+export async function horarios(
+  tipo: TipoEstudio,
+  fecha: string,
+  opciones: { orden?: number; sala?: number | null },
+): Promise<{ fecha: string; horarios: Horario[] }> {
   const ahora = new Date()
   const esHoy = fecha === hoyIso()
   const pasado = (h: string) => esHoy && h <= `${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`
   if (tipo === 'LABORATORIO') {
-    return { fecha, horarios: horas('07:00', '13:20', 20).map((hora) => ({ hora, ocupado: false, pasado: pasado(hora) })) }
+    const [config, grupos] = await Promise.all([
+      api
+        .get<{ pacientesPorHorario: number; minutosEntreHorarios: number }>('/api/v1/laboratorio/configuracion')
+        .catch(() => ({ pacientesPorHorario: Number.POSITIVE_INFINITY, minutosEntreHorarios: 20 })),
+      api.get<GrupoHoyLabV1[]>(`/api/v1/ordenes-laboratorio/hoy?fecha=${fecha}`).catch(() => [] as GrupoHoyLabV1[]),
+    ])
+    const ocupacion = ocupacionLaboratorio(grupos, config.minutosEntreHorarios)
+    return {
+      fecha,
+      horarios: horas('07:00', '13:20', config.minutosEntreHorarios).map((hora) => ({
+        hora,
+        ocupado: (ocupacion.get(tramo(hora, config.minutosEntreHorarios)) ?? 0) >= config.pacientesPorHorario,
+        pasado: pasado(hora),
+      })),
+    }
   }
   // Imagen: ocupado si otra orden de la misma sala ya tiene esa hora ese día.
-  const [agenda, { img }] = await Promise.all([api.get<HoyImgV1>(`/api/v1/ordenes-imagen/hoy?fecha=${fecha}`), pendientesV1()])
-  const sala = img.find((p) => p.orden.id === opciones.orden)?.orden.sala.codigo
+  const [agenda, { img }, salas] = await Promise.all([
+    api.get<HoyImgV1>(`/api/v1/ordenes-imagen/hoy?fecha=${fecha}`),
+    pendientesV1(),
+    opciones.sala != null ? salasImagen() : Promise.resolve([] as SalaImgV1[]),
+  ])
+  // La sala elegida; si no, la que tiene la orden.
+  const sala = salas.find((s) => s.id === opciones.sala)?.codigo ?? img.find((p) => p.orden.id === opciones.orden)?.orden.sala.codigo
   const ocupadas = new Set(
     agenda.ordenes.filter((o) => o.hora && o.estado !== 'CANCELADA' && o.sala.codigo === sala).map((o) => horaLocal(o.hora as string)),
   )
@@ -314,9 +383,10 @@ export async function programar(id: number, p: Programa): Promise<ResultadoProgr
   }
   for (const i of p.imagen) {
     const hora = i.hora ?? ahoraHora
-    await api.post(`/api/v1/ordenes-imagen/${i.ordenId}/reprogramacion`, { fechaHora: momento(i.fecha, hora) })
     const bloque = vista.imagen.find((b) => b.ordenId === i.ordenId)
-    programados.push({ ordenId: i.ordenId, estudio: bloque?.estudio ?? '', fecha: i.fecha, hora: i.hora, lugar: bloque?.salas[0]?.clave ?? null, indicaciones: null })
+    const sala = bloque?.salas.find((s) => s.id === i.salaId)?.clave ?? bloque?.salas[0]?.clave ?? null
+    await api.post(`/api/v1/ordenes-imagen/${i.ordenId}/reprogramacion`, { fechaHora: momento(i.fecha, hora), sala })
+    programados.push({ ordenId: i.ordenId, estudio: bloque?.estudio ?? '', fecha: i.fecha, hora: i.hora, lugar: sala, indicaciones: null })
   }
   // Lo programado queda en la copia de la vista: maya-main ya no la lista como «por programar».
   vistas.set(id, {
@@ -327,6 +397,12 @@ export async function programar(id: number, p: Programa): Promise<ResultadoProgr
     }),
   })
   return { programados, pacienteConCorreo: true }
+}
+
+/** «Avisar al médico»: no hay horario disponible para el estudio (POST /ordenes-…/{id}/sin-horario). */
+export async function avisarSinHorario(area: 'LABORATORIO' | 'IMAGEN', ordenId: number): Promise<void> {
+  const ruta = area === 'LABORATORIO' ? 'ordenes-laboratorio' : 'ordenes-imagen'
+  await api.post(`/api/v1/${ruta}/${ordenId}/sin-horario`, {})
 }
 
 export async function agenda(fecha: string): Promise<AgendaEstudios> {
@@ -371,8 +447,8 @@ export async function agenda(fecha: string): Promise<AgendaEstudios> {
       expediente: o.paciente.numeroExpediente,
       estudios: [`${o.estudio.nombre} · ${o.numeroAcceso}`],
       lugar: o.sala.codigo,
-      prioridad: 'ORDINARIA',
-      motivoUrgencia: null,
+      prioridad: o.prioridad as Prioridad,
+      motivoUrgencia: o.motivoUrgencia ?? null,
       estado,
       estadoEtiqueta: ETIQUETA[estado],
       asistenciaConfirmada: false,

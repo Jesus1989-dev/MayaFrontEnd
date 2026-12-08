@@ -31,3 +31,7 @@ export function enDias(n: number) {
 
 export const AL_NO_PROCEDER =
   'Al firmar, el evento queda en la bitácora y el médico recibe un aviso para decidir. La orden vuelve a "Por programar".'
+
+/** maya-main, imagen (demo del 04/12): el estudio que no procede regresa al médico y ya no vuelve a la recepción. */
+export const AL_NO_PROCEDER_IMAGEN =
+  'Al firmar, el evento queda en la bitácora y el estudio regresa al médico para que decida si hace una nueva solicitud.'

@@ -19,7 +19,7 @@ vi.mock('../shared/api/cliente', () => ({
   },
 }))
 
-import { avisos, marcarLeidos, resultados } from './apiV1'
+import { avisos, marcarLeidos, motivoEventoLab, resultados } from './apiV1'
 
 const pacienteV1 = {
   id: 1,
@@ -234,5 +234,31 @@ describe('Avisos en maya-main', () => {
 
     await marcarLeidos(1)
     expect(publicados).toEqual(['/api/v1/avisos-laboratorio/1/visto'])
+  })
+})
+
+describe('Avisos al médico · texto según el tipo', () => {
+  it('distingue resultado, informe, no procede (con su motivo) y sin horario', async () => {
+    const { textoAviso } = await import('./apiV1')
+    expect(textoAviso('RESULTADO', 'Química sanguínea', 'Resultado listo')).toBe('Resultado listo: Química sanguínea')
+    expect(textoAviso('INFORME', 'Ultrasonido abdominal', 'Informe listo', null)).toBe('Informe listo: Ultrasonido abdominal')
+    expect(textoAviso('NO_PROCEDE', 'Ultrasonido abdominal', 'Informe listo', 'Paciente: No llegó en ayuno')).toBe(
+      'No procede: Ultrasonido abdominal (Paciente: No llegó en ayuno)',
+    )
+    expect(textoAviso('NO_PROCEDE', 'Química sanguínea', 'Resultado listo')).toBe('No procede: Química sanguínea')
+    expect(textoAviso('SIN_HORARIO', 'Tomografía de cráneo', 'Informe listo')).toBe('Sin horario disponible: Tomografía de cráneo')
+  })
+
+  it('el «no procede» de laboratorio dice quién y por qué (revisión del 06/12)', () => {
+    expect(motivoEventoLab({ tipo: 'PACIENTE', motivo: 'NO_CUMPLIO_INDICACIONES' })).toBe(
+      'Paciente: No cumplió indicaciones (ayuno o preparación)',
+    )
+    expect(motivoEventoLab({ tipo: 'EQUIPO_MEDICO', motivo: 'EQUIPO_DESCOMPUESTO' })).toBe(
+      'Equipo médico: Equipo descompuesto o en mantenimiento',
+    )
+    expect(motivoEventoLab({ tipo: 'EQUIPO_MEDICO', motivo: 'OTRO_EQUIPO', observaciones: 'Se fue la luz' })).toBe(
+      'Equipo médico: Se fue la luz',
+    )
+    expect(motivoEventoLab(null)).toBeNull()
   })
 })

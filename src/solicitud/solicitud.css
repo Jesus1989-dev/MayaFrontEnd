@@ -186,3 +186,9 @@
   font-size: 12px;
   color: var(--texto-tenue);
 }
+
+.solicitud__origen {
+  margin: -6px 0 0;
+  color: var(--texto-tenue);
+  font-size: 13px;
+}

@@ -1,0 +1,37 @@
+/* Salas y equipos (imagen y laboratorio): estado, motivo y formulario para ponerlos fuera de servicio. */
+.equipos__fila--fuera {
+  background: var(--peligro-fondo, transparent);
+}
+
+.equipos__fuera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  white-space: normal;
+}
+
+.equipos__fuera .campo {
+  margin: 0;
+}
+
+.equipos__observaciones {
+  flex: 1 1 280px;
+}
+
+.equipos__observaciones input {
+  width: 100%;
+}
+
+.equipos__fuera .campo__error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.equipos__fuera-titulo {
+  flex-basis: 100%;
+  font-weight: 600;
+}

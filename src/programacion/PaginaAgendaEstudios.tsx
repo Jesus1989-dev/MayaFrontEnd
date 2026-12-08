@@ -1,26 +1,15 @@
 import { useState } from 'react'
+import { useSesion } from '../auth/sesion'
 import { Insignia } from '../laboratorio/Insignia'
 import { ESTADOS_ORDEN } from '../laboratorio/api'
 import { ApiError } from '../shared/api/cliente'
 import { EstadoError } from '../shared/errores/EstadoError'
+import { fechaLarga, sumarDias } from '../shared/fechas'
 import { estudioCorto } from '../shared/texto'
 import { Urgencia } from '../shared/urgencia/Urgencia'
 import { useAgendaEstudios } from './api'
 import '../enfermeria/enfermeria.css'
 import './programacion.css'
-
-/** Fecha local aaaa-mm-dd, n días después de {@code base}. */
-function sumarDias(base: string, n: number) {
-  const [a, m, d] = base.split('-').map(Number)
-  const f = new Date(a, m - 1, d + n)
-  return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`
-}
-
-function fechaLarga(iso: string) {
-  const [a, m, d] = iso.split('-').map(Number)
-  const texto = new Date(a, m - 1, d).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
-  return texto.charAt(0).toUpperCase() + texto.slice(1)
-}
 
 /**
  * Recepción de laboratorio o de gabinete · Agenda de estudios (mockups 01 y 06 del módulo 3; audio del 02/12: lo
@@ -29,6 +18,10 @@ function fechaLarga(iso: string) {
 export function PaginaAgendaEstudios() {
   const [fecha, setFecha] = useState('')
   const agenda = useAgendaEstudios(fecha)
+  // «Laboratorio › Recepción» y «Imagenología › Recepción» según la recepción (pedidos del 06/12).
+  const rol = useSesion().data?.rol
+  const ruta =
+    rol === 'RECEPCION_LABORATORIO' ? 'Laboratorio › Recepción' : rol === 'RECEPCION_GABINETE' ? 'Imagenología › Recepción' : 'Recepción'
 
   if (agenda.isError) {
     return <EstadoError codigo={agenda.error instanceof ApiError ? agenda.error.codigo : 'ERROR_INTERNO'} />
@@ -40,7 +33,7 @@ export function PaginaAgendaEstudios() {
   return (
     <div className="enfermeria programacion">
       <header className="encabezado">
-        <p className="encabezado__ruta">Recepción</p>
+        <p className="encabezado__ruta">{ruta}</p>
         <h1>Agenda de estudios</h1>
         <p className="encabezado__subtitulo">
           {agenda.data ? (laboratorio ? 'Agenda de laboratorio' : 'Agenda de imagen') : 'Agenda'}: lo programado por día, con su

@@ -103,9 +103,18 @@ describe('PaginaConsulta (pantalla 07 · nota SOAP)', () => {
     mostrar()
 
     expect(await screen.findByText('A · Diagnóstico (catálogo)')).toBeInTheDocument()
-    expect(screen.getByText('Diagnóstico presuntivo')).toBeInTheDocument()
+    expect(screen.getByText('Diagnóstico presuntivo CIE-10')).toBeInTheDocument()
+    expect(screen.getByText('Diagnóstico presuntivo CIE-11')).toBeInTheDocument()
+    expect(screen.getByText('Diagnóstico final CIE-10')).toBeInTheDocument()
+    expect(screen.getByText('Diagnóstico final CIE-11')).toBeInTheDocument()
     expect(screen.getByText('A · Diagnóstico final')).toBeInTheDocument()
-    expect(screen.getAllByRole('group', { name: /^Catálogo para/ })).toHaveLength(2)
+    // Sin interruptor CIE-10 / CIE-11 (demo del 04/12): se busca en CIE-10 y se asocia el CIE-11.
+    expect(screen.queryAllByRole('group', { name: /^Catálogo para/ })).toHaveLength(0)
+    // Dos campos por diagnóstico (pedido del 05/12): CIE-10 y CIE-11, en el presuntivo y en el final.
+    expect(screen.getByLabelText('Buscar diagnóstico presuntivo')).toBeInTheDocument()
+    expect(screen.getByLabelText('Buscar CIE-11 de diagnóstico presuntivo')).toBeInTheDocument()
+    expect(screen.getByLabelText('Buscar diagnóstico final')).toBeInTheDocument()
+    expect(screen.getByLabelText('Buscar CIE-11 de diagnóstico final')).toBeInTheDocument()
     expect(area(/^Nota médica o de evolución/)).toHaveAttribute('placeholder', 'Se observa…')
   })
 
@@ -157,7 +166,7 @@ describe('PaginaConsulta (pantalla 07 · nota SOAP)', () => {
     expect(screen.getByText('Una vez firmada, la nota ya no se puede editar.')).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Confirmar firma' }))
 
-    expect(await screen.findByRole('heading', { name: 'Nota de consulta (SOAP) · Firmada' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Historia clínica · Primera vez (SOAP) · Firmada' })).toBeInTheDocument()
     expect(screen.getByText(/Firmada por Dr\. Luis Méndez/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Guardar borrador' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/^S · Subjetivo/)).not.toBeInTheDocument()

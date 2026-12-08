@@ -39,6 +39,25 @@
   min-width: 600px;
 }
 
+/* Bajas tiene cuatro columnas: con ancho automático se repartían por toda la tarjeta y el rol
+   quedaba lejos del nombre. Anchos fijos, igual que en Usuarios. */
+.administracion__tabla--bajas {
+  table-layout: fixed;
+  min-width: 620px;
+}
+
+.administracion__tabla--bajas th:nth-child(2) {
+  width: 200px;
+}
+
+.administracion__tabla--bajas th:nth-child(3) {
+  width: 220px;
+}
+
+.administracion__tabla--bajas th:nth-child(4) {
+  width: 160px;
+}
+
 .administracion__tabla th,
 .administracion__tabla td {
   padding: 14px 12px;
@@ -302,4 +321,34 @@
   .administracion__rejilla {
     grid-template-columns: 1fr;
   }
+}
+
+.modalidades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.modalidades legend {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.modalidades .tabla__secundario {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.administracion__ancho {
+  grid-column: 1 / -1;
+}
+
+.modalidades--compacta {
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  font-size: 13px;
 }

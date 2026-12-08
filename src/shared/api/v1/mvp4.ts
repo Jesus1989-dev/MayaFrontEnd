@@ -278,7 +278,7 @@ export interface paths {
          *
          *     **`NOTA`**, archivo `nota-<id>.pdf`:
          *     - Área «Consulta médica · <especialidad actual del médico>».
-         *     - Título «Nota de consulta SOAP»; subtítulo «Nota firmada» o «Nota de corrección firmada». La de corrección
+         *     - Título «Historia clínica · Primera vez» o «Nota de evolución», según la cita; subtítulo «Nota firmada» o «Nota de corrección firmada». La de corrección
          *       añade «Nota de corrección: reemplaza a una nota anterior de la misma consulta.», sin el motivo.
          *     - Caja: «Médico» y «Fecha de la nota» (cuando se creó).
          *     - Secciones «S · Subjetivo», «O · Objetivo», «A · Diagnóstico», «P · Plan» y «Nota médica o de evolución».
@@ -691,6 +691,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/portal/notificaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Avisos enviados a la cuenta del portal
+         * @description Los avisos que ya se enviaron por correo a la cuenta (recordatorios de cita o estudio y resultados disponibles), con su título, texto y marca de leído. Se devuelven los 50 más recientes de todos los expedientes de la cuenta. Roles permitidos: PACIENTE.
+         */
+        get: operations["listarNotificacionesPortal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portal/notificaciones/leidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marcar como leídos los avisos de la cuenta
+         * @description Marca leídos todos los avisos enviados de la cuenta. Repetirlo conserva el primer visto y no deja otro evento. Roles permitidos: PACIENTE.
+         */
+        post: operations["marcarNotificacionesLeidas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -900,6 +940,21 @@ export interface components {
             dosHorasAntes: boolean;
             resultadosNuevos: boolean;
         };
+        /** @description Aviso enviado a la cuenta del portal (campana). */
+        NotificacionPortal: {
+            id: components["schemas"]["Id"];
+            pacienteId: components["schemas"]["Id"];
+            /** @enum {string} */
+            tipo: "RESULTADOS_DISPONIBLES" | "RECORDATORIO_CITA" | "RECORDATORIO_ESTUDIO" | "CONFIRMACION_ESTUDIO";
+            /** @enum {string} */
+            objeto: "CITA" | "LABORATORIO" | "IMAGEN" | "NOTA";
+            objetoId: components["schemas"]["Id"];
+            titulo: string;
+            texto: string;
+            /** Format: date-time */
+            fecha: string;
+            leida: boolean;
+        };
         ConfiguracionPortal: {
             /** @description Si el portal del paciente está activo en la institución. */
             activo: boolean;
@@ -909,7 +964,7 @@ export interface components {
             /** @description Identificador de la orden (en `LABORATORIO` o `IMAGEN`) o de la nota SOAP (en `NOTA`). Solo es único dentro de su `tipo`. */
             id: components["schemas"]["Id"];
             /**
-             * @description Nombre del estudio en el catálogo; en `NOTA`, siempre `Nota de consulta SOAP`.
+             * @description Nombre del estudio en el catálogo; en `NOTA`, «Historia clínica · Primera vez» o «Nota de evolución» según su cita (las subsecuentes se llaman nota de evolución, pedido del cliente).
              * @example Química sanguínea (6 elementos)
              */
             nombre: string;
@@ -1737,6 +1792,50 @@ export interface operations {
             403: components["responses"]["SinPermiso"];
             404: components["responses"]["NoEncontrado"];
             409: components["responses"]["Conflicto"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    listarNotificacionesPortal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Avisos enviados de la cuenta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificacionPortal"][];
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermisoPortal"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    marcarNotificacionesLeidas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Avisos marcados como leídos. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermisoPortal"];
             500: components["responses"]["ErrorServidor"];
         };
     };

@@ -238,4 +238,40 @@ describe('Portal · expedientes y estudios de maya-main', () => {
     expect(deEstudio({ ...base, tipo: 'LABORATORIO', estado: 'DISPONIBLE', valoresFueraDeRango: 2 })).toMatchObject({ estado: 'DISPONIBLE', resumen: '2 valores fuera de rango' })
     expect(deEstudio({ ...base, tipo: 'NOTA', estado: 'DISPONIBLE' })).toBeNull()
   })
+
+  it('un estudio programado no repite el punto de «a.m.» antes de las indicaciones', async () => {
+    const { deEstudio } = await import('../../paciente/apiV1')
+    const r = deEstudio({
+      id: 47, nombre: 'Radiografía de tórax', fecha: '2026-12-08T10:00:00-06:00', programadoPara: '2026-12-08T10:00:00-06:00',
+      indicaciones: 'Retirar objetos metálicos del tórax.', valoresFueraDeRango: null, asistenciaConfirmada: false,
+      tipo: 'IMAGEN', estado: 'EN_PROCESO',
+    })
+    expect(r?.resumen).not.toContain('..')
+    expect(r?.resumen).toMatch(/^Programado para .+10:00.+ Retirar objetos metálicos del tórax\.$/)
+    expect(r?.programadoPara).toBe('2026-12-08T10:00:00')
+  })
+})
+
+describe('Salas de imagen · estado por institución', () => {
+  it('traduce la sala con su modalidad, estado, motivo y estudios de hoy', async () => {
+    const { deSala } = await import('../../gabinete/apiV1')
+    expect(
+      deSala({
+        id: 3, codigo: 'TC-1', nombre: 'Tomografía 1', modalidad: 'TC', estado: 'FUERA_DE_SERVICIO', estudiosHoy: 2,
+        fija: false, motivo: 'MANTENIMIENTO', observaciones: 'Calibración', desde: '2026-12-06T15:00:00Z',
+      }),
+    ).toEqual({
+      id: 3,
+      clave: 'TC-1',
+      modalidad: 'TC',
+      modalidadNombre: 'Tomografía',
+      equipo: 'Tomografía 1',
+      estado: 'FUERA_DE_SERVICIO',
+      estudiosHoy: 2,
+      fija: false,
+      motivo: 'MANTENIMIENTO',
+      observaciones: 'Calibración',
+      desde: '2026-12-06T15:00:00Z',
+    })
+  })
 })

@@ -1,7 +1,18 @@
 import { useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { BuscadorDiagnostico } from '../consulta/BuscadorDiagnostico'
-import { useContextoConsulta, type ContextoConsulta, type Diagnostico } from '../consulta/api'
+import {
+  claveBorradorNota,
+  claveDiagnostico,
+  presuntivoDeLaConsulta,
+  useContextoConsulta,
+  useGuardarNota,
+  type ContextoConsulta,
+  type Diagnostico,
+  type VistaNota,
+} from '../consulta/api'
+import { esMayaMain } from '../shared/api/backend'
+import { borrarBorradorLocal, leerBorradorLocal } from '../shared/borradorLocal'
 import { useCitasDeHoy } from '../enfermeria/api'
 import { ApiError } from '../shared/api/cliente'
 import { EstadoError } from '../shared/errores/EstadoError'
@@ -66,7 +77,10 @@ function SolicitudEnviada({ solicitud }: { solicitud: VistaSolicitud }) {
 function FormularioSolicitud({ contexto, opciones }: { contexto: ContextoConsulta; opciones: Opciones }) {
   const citaId = contexto.cita.id
   const enviar = useEnviarSolicitud(citaId)
-  const [presuntivo, setPresuntivo] = useState<Diagnostico | null>(contexto.nota?.diagnosticoPresuntivo ?? null)
+  const guardarNota = useGuardarNota(citaId)
+  // El diagnóstico presuntivo se toma de la consulta, aunque la nota aún no se haya guardado (revisión del 07/12).
+  const [deLaConsulta] = useState(() => presuntivoDeLaConsulta(contexto))
+  const [presuntivo, setPresuntivo] = useState<Diagnostico | null>(deLaConsulta)
   const [pregunta, setPregunta] = useState('')
   const [prioridad, setPrioridad] = useState<Prioridad>('ORDINARIA')
   const [motivo, setMotivo] = useState('')
@@ -111,9 +125,43 @@ function FormularioSolicitud({ contexto, opciones }: { contexto: ContextoConsult
     setErrores(nuevos)
     if (Object.keys(nuevos).length > 0 || !presuntivo) return
 
+    // maya-main toma el diagnóstico de la nota guardada de la consulta. Si aún no está en la nota (el médico pasó a la
+    // solicitud sin «Guardar borrador», o lo cambió aquí), primero se guarda el borrador con lo escrito en la consulta y
+    // este diagnóstico, y después se envía la solicitud (revisión del 07/12).
+    const guardado = contexto.nota?.diagnosticoPresuntivo
+    const faltaEnLaNota =
+      esMayaMain() &&
+      contexto.nota?.estado !== 'FIRMADA' &&
+      (!guardado || guardado.codigo !== presuntivo.codigo || guardado.sistema !== presuntivo.sistema)
+    if (!faltaEnLaNota) return enviarSolicitud(presuntivo)
+    const clave = claveBorradorNota(citaId)
+    const base: Partial<VistaNota> | null = leerBorradorLocal<Partial<VistaNota>>(clave) ?? contexto.nota
+    guardarNota.mutate(
+      {
+        firmar: false,
+        solicitud: {
+          subjetivo: base?.subjetivo ?? '',
+          objetivo: base?.objetivo || contexto.somatometria || '',
+          diagnosticoPresuntivo: claveDiagnostico(presuntivo),
+          diagnosticoFinal: base?.diagnosticoFinal ? claveDiagnostico(base.diagnosticoFinal) : null,
+          plan: base?.plan ?? '',
+          notaEvolucion: base?.notaEvolucion ?? '',
+        },
+      },
+      {
+        onSuccess: () => {
+          borrarBorradorLocal(clave)
+          enviarSolicitud(presuntivo)
+        },
+        onError: (e) => setErrores({ general: `No se pudo guardar el diagnóstico en la nota de la consulta: ${e.message}` }),
+      },
+    )
+  }
+
+  function enviarSolicitud(presuntivo: Diagnostico) {
     enviar.mutate(
       {
-        diagnosticoPresuntivo: { sistema: presuntivo.sistema, codigo: presuntivo.codigo },
+        diagnosticoPresuntivo: claveDiagnostico(presuntivo),
         preguntaClinica: pregunta,
         prioridad,
         ...(prioridad === 'URGENTE' ? { motivoUrgencia: motivo.trim() } : {}),
@@ -224,6 +272,9 @@ function FormularioSolicitud({ contexto, opciones }: { contexto: ContextoConsult
             if (d) setErrores((e) => ({ ...e, diagnostico: undefined }))
           }}
         />
+        {deLaConsulta && presuntivo === deLaConsulta && (
+          <p className="solicitud__origen">Tomado de la consulta. Puedes cambiarlo si para estos estudios sospechas otra cosa.</p>
+        )}
         <div className="campo">
           <label htmlFor={idPregunta}>¿Qué necesitas saber? (pregunta clínica)</label>
           <textarea id={idPregunta} rows={2} maxLength={2000} value={pregunta} onChange={(e) => setPregunta(e.target.value)} />
@@ -284,8 +335,8 @@ function FormularioSolicitud({ contexto, opciones }: { contexto: ContextoConsult
         <Link className="boton boton--secundario" to={`/medico/consulta?cita=${citaId}`}>
           Cancelar
         </Link>
-        <button type="button" className="boton boton--primario" disabled={enviar.isPending} onClick={alEnviar}>
-          {enviar.isPending ? 'Enviando…' : 'Enviar solicitud'}
+        <button type="button" className="boton boton--primario" disabled={enviar.isPending || guardarNota.isPending} onClick={alEnviar}>
+          {enviar.isPending || guardarNota.isPending ? 'Enviando…' : 'Enviar solicitud'}
         </button>
       </div>
 
@@ -329,7 +380,7 @@ function ElegirConsulta() {
         {conConsulta.length > 0 && (
           <table className="tabla tabla--plana">
             <tbody>
-              {conConsulta.map((c, i) => (
+              {conConsulta.map((c) => (
                 <tr key={c.id}>
                   <td>{c.hora}</td>
                   <td>
@@ -337,7 +388,7 @@ function ElegirConsulta() {
                     <span className="tabla__secundario">Exp. {c.numeroExpediente}</span>
                   </td>
                   <td className="tabla__acciones">
-                    <Link className={i === 0 ? 'boton boton--primario' : 'boton boton--secundario'} to={`/medico/solicitud?cita=${c.id}`}>
+                    <Link className="boton boton--secundario" to={`/medico/solicitud?cita=${c.id}`}>
                       Solicitar estudios
                     </Link>
                   </td>

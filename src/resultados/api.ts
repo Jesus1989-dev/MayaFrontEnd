@@ -22,6 +22,10 @@ export interface EstudioResultado {
   /** Imagen: informe firmado del especialista. */
   hallazgos: string | null
   conclusion: string | null
+  /** Por qué no se realizó (imagen «no procede»); regresa al médico para una nueva solicitud. */
+  motivoNoRealizado?: string | null
+  /** Imagen: modalidad DICOM (US, DX, CT), para mostrar sus imágenes en el visor. */
+  modalidad?: string | null
 }
 
 export interface SolicitudResultados {
@@ -88,13 +92,46 @@ export function resumenValores(resultados: VistaResultado[]) {
 /** Texto de la insignia para un estudio que aún no tiene resultado. */
 export function estadoPendiente(e: EstudioResultado) {
   if (e.estado === 'POR_PROGRAMAR') return 'Por programar cita'
+  if (e.estado === 'CANCELADA') return 'No realizado'
   if (e.tipo === 'IMAGEN') {
-    if (e.estado === 'POR_LLEGAR') return 'Por llegar al gabinete'
-    if (e.estado === 'EN_GABINETE') return 'En gabinete'
+    if (e.estado === 'POR_LLEGAR') return 'Por llegar a imagenología'
+    if (e.estado === 'EN_GABINETE') return 'En imagenología'
     if (e.estado === 'NO_SE_PRESENTO') return 'No se presentó'
     return 'Pendiente de informe'
   }
   if (e.estado === 'EN_LABORATORIO') return 'En laboratorio'
   if (e.estado === 'NO_SE_PRESENTO') return 'No se presentó'
   return 'Por llegar al laboratorio'
+}
+
+/** Un estudio que no se realizó («no procede») y que el médico aún no vuelve a pedir. */
+export interface NoRealizado {
+  ordenId: number
+  estudio: string
+  tipo: TipoEstudio
+  solicitadaEn: string
+  motivo: string
+}
+
+/**
+ * Estudios con «no procede» (demo con el cliente del 04/12) que siguen pendientes de una nueva solicitud: dejan de
+ * contar en cuanto una orden posterior (en otra solicitud o en la misma cita) pide el mismo estudio y no está cancelada. Las cancelaciones por
+ * duplicado no cuentan (no son estudios que el paciente necesite).
+ */
+export function estudiosNoRealizados(solicitudes: SolicitudResultados[]): NoRealizado[] {
+  const pendientes: NoRealizado[] = []
+  for (const s of solicitudes) {
+    for (const e of s.estudios) {
+      if (e.estado !== 'CANCELADA' || !e.motivoNoRealizado?.startsWith('No procede')) continue
+      // Se compara la orden, no la fecha de la solicitud: en maya-main los estudios se agrupan por cita y la nueva orden
+      // pedida desde la misma consulta queda en el mismo grupo (revisión del 06/12). Los ids de orden solo crecen.
+      const vueltoAPedir = solicitudes.some((otra) =>
+        otra.estudios.some((x) => x.estudio === e.estudio && x.estado !== 'CANCELADA' && x.ordenId > e.ordenId),
+      )
+      if (!vueltoAPedir) {
+        pendientes.push({ ordenId: e.ordenId, estudio: e.estudio, tipo: e.tipo, solicitadaEn: s.solicitadaEn, motivo: e.motivoNoRealizado })
+      }
+    }
+  }
+  return pendientes
 }

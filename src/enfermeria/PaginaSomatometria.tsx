@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '../shared/api/cliente'
 import { EstadoError } from '../shared/errores/EstadoError'
+import { BarraBusqueda } from '../shared/formulario/BarraBusqueda'
 import { normalizarBusqueda } from '../shared/texto'
 import {
   calcularImc,
@@ -15,6 +16,7 @@ import {
   type SolicitudSignos,
   type VistaSomatometria,
 } from './api'
+import { useArea } from './area'
 import './enfermeria.css'
 
 const TEXTO_ESTADO: Record<EstadoMedicion, string> = {
@@ -30,14 +32,6 @@ function InsigniaMedicion({ estado }: { estado: EstadoMedicion | null }) {
   return (
     <span className={`insignia insignia--${estado === 'NORMAL' ? 'exito' : 'peligro'}`}>{TEXTO_ESTADO[estado]}</span>
   )
-}
-
-/** El médico también toma signos: los enlaces vuelven a las pantallas de su propio menú. */
-function useArea() {
-  const { pathname } = useLocation()
-  return pathname.startsWith('/medico')
-    ? { base: '/medico', nombre: 'Consultorio' }
-    : { base: '/enfermeria', nombre: 'Enfermería' }
 }
 
 function referenciaTexto(r: Referencia) {
@@ -61,16 +55,18 @@ function EnEspera({ citas }: { citas: CitaDelDia[] }) {
           <p className="encabezado__ruta">{area.nombre}</p>
           <h1>Somatometría</h1>
         </div>
-        <div className="campo enfermeria__buscar">
-          <label htmlFor="filtro">Buscar por CURP o nombre</label>
-          <input id="filtro" value={filtro} onChange={(e) => setFiltro(e.target.value)} />
+        <div className="enfermeria__buscar">
+          <BarraBusqueda etiqueta="Buscar por CURP o nombre" placeholder="Ej. ROMA900315 o Ana Rodríguez" alBuscar={setFiltro} />
         </div>
       </header>
       <section className="tarjeta tarjeta--tabla">
         <h2 className="tarjeta__titulo">Pacientes en espera de somatometría</h2>
-        {enEspera.length === 0 ? (
+        {enEspera.length === 0 && buscado !== '' ? (
+          <p className="tarjeta__vacio">Nadie en espera coincide con «{filtro}».</p>
+        ) : enEspera.length === 0 ? (
           <p className="tarjeta__vacio">
-            Nadie espera signos vitales. Confirma llegadas en <Link to={`${area.base}/citas`}>Mis citas de hoy</Link>.
+            Nadie espera signos vitales. Primero confirma la llegada en <Link to={`${area.base}/citas`}>{area.citas}</Link>;
+            solo salen los pacientes de los médicos asignados a tu consultorio.
           </p>
         ) : (
           <table className="tabla tabla--plana" aria-label="Pacientes en espera de somatometría">
@@ -83,7 +79,7 @@ function EnEspera({ citas }: { citas: CitaDelDia[] }) {
               </tr>
             </thead>
             <tbody>
-              {enEspera.map((c, i) => (
+              {enEspera.map((c) => (
                 <tr key={c.id}>
                   <td>{c.hora}</td>
                   <td>
@@ -92,7 +88,7 @@ function EnEspera({ citas }: { citas: CitaDelDia[] }) {
                   </td>
                   <td>{c.medico}</td>
                   <td className="tabla__acciones">
-                    <button type="button" className={i === 0 ? 'boton boton--primario' : 'boton boton--secundario'} onClick={() => setParametros({ cita: String(c.id) })}>
+                    <button type="button" className="boton boton--secundario" onClick={() => setParametros({ cita: String(c.id) })}>
                       Tomar signos
                     </button>
                   </td>
@@ -125,7 +121,7 @@ function Captura({ cita, referencias }: { cita: CitaDelDia; referencias: Referen
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     const faltantes = Object.fromEntries(
-      capturables.filter((r) => numero(r.campo) === null).map((r) => [r.campo, 'Captura este valor']),
+      capturables.filter((r) => !r.opcional && numero(r.campo) === null).map((r) => [r.campo, 'Captura este valor']),
     )
     setErrores(faltantes)
     if (Object.keys(faltantes).length > 0) return
@@ -148,9 +144,16 @@ function Captura({ cita, referencias }: { cita: CitaDelDia; referencias: Referen
           {cita.paciente} pasó a consulta con {cita.medico}.
         </p>
         <p className="confirmacion__resumen">{registrada.resumen}</p>
-        <Link className="boton boton--primario" to={`${area.base}/citas`}>
-          Volver a mis citas de hoy
-        </Link>
+        {area.base === '/medico' ? (
+          // El médico que la tomó al iniciar la consulta regresa a ella (demo con el cliente del 04/12).
+          <Link className="boton boton--primario" to={`/medico/consulta?cita=${cita.id}`}>
+            Continuar con la consulta
+          </Link>
+        ) : (
+          <Link className="boton boton--primario" to={`${area.base}/citas`}>
+            Volver a {area.citas.charAt(0).toLowerCase() + area.citas.slice(1)}
+          </Link>
+        )}
       </section>
     )
   }
@@ -176,7 +179,10 @@ function Captura({ cita, referencias }: { cita: CitaDelDia; referencias: Referen
             const error = r.campo ? errores[r.campo] : undefined
             return (
               <tr key={r.signo} className={fuera ? 'fila--fuera' : undefined}>
-                <td>{r.nombre}</td>
+                <td>
+                  {r.nombre}
+                  {r.opcional && <span className="tabla__secundario"> · opcional</span>}
+                </td>
                 <td>
                   {r.campo ? (
                     <>
@@ -250,7 +256,7 @@ export function PaginaSomatometria() {
       {!cita && <p className="tarjeta__vacio">Esa cita no está entre las de hoy.</p>}
       {cita && cita.estado === 'PROGRAMADA' && (
         <p className="aviso-error" role="alert">
-          Primero confirma la llegada del paciente en <Link to={`${area.base}/citas`}>Mis citas de hoy</Link>.
+          Primero confirma la llegada del paciente en <Link to={`${area.base}/citas`}>{area.citas}</Link>.
         </p>
       )}
       {cita && cita.estado !== 'PROGRAMADA' && <Captura key={cita.id} cita={cita} referencias={referencias.data} />}

@@ -76,6 +76,18 @@ h3 {
   background: var(--superficie-alta);
 }
 
+/* Acción que corta el flujo (p. ej. «No procede»): contorno rojo, menos fuerte que un botón sólido. */
+.boton--alerta {
+  color: var(--peligro);
+  background: transparent;
+  border-color: var(--peligro-borde);
+}
+
+.boton--alerta:hover {
+  background: var(--peligro-fondo);
+  border-color: var(--peligro);
+}
+
 .campo {
   display: flex;
   flex-direction: column;
@@ -312,6 +324,13 @@ h3 {
   border-bottom: 0;
 }
 
+/* Los párrafos dentro de una celda no llevan márgenes: separaban el nombre de su correo,
+   dejaban las filas muy altas y desalineaban la primera línea con el resto de la fila. */
+.tabla .tabla__principal,
+.tabla .tabla__secundario {
+  margin: 0;
+}
+
 .tabla__mono,
 .dato {
   font-family: var(--fuente-datos);
@@ -342,4 +361,50 @@ h3 {
   :root:not([data-tema]) .chip {
     border: 1px solid currentColor;
   }
+}
+
+.campo-archivo__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* «Tomar foto» con la cámara del equipo. */
+.campo-archivo:has(.tomar-foto) {
+  flex-wrap: wrap;
+}
+
+.tomar-foto {
+  display: grid;
+  flex-basis: 100%;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  background: var(--superficie-alta);
+}
+
+.tomar-foto__video {
+  width: 100%;
+  max-width: 360px;
+  border-radius: var(--radio-control);
+  background: #000;
+}
+
+.tomar-foto__acciones {
+  display: flex;
+  gap: 8px;
+}
+
+/* Búsqueda con botón «Buscar» (citas del consultorio y somatometría). */
+.barra-busqueda {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.barra-busqueda__campo {
+  flex: 1 1 260px;
+  min-width: 220px;
 }

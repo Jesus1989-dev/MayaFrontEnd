@@ -18,6 +18,8 @@ interface Props {
   series: Serie[]
   /** Rótulo sobre la imagen: "RUIZ SALGADO M.F. · US ABD · 26/11/2026". */
   rotulo: string
+  /** Dirección de cada imagen; por omisión, la del PACS simulado del backend actual. */
+  fuente?: (serie: number, numero: number) => string
 }
 
 interface Linea {
@@ -31,7 +33,7 @@ interface Linea {
  * Visor del gabinete (mockup 08) sobre imágenes del PACS simulado. Las herramientas trabajan con transformaciones y
  * filtros del navegador: no es un visor diagnóstico.
  */
-export function Visor({ orden, series, rotulo }: Props) {
+export function Visor({ orden, series, rotulo, fuente = (serie, numero) => urlImagen(orden, serie, numero) }: Props) {
   const [herramienta, setHerramienta] = useState<Herramienta>('brillo')
   const [serie, setSerie] = useState(1)
   const [imagenes, setImagenes] = useState<Record<number, number>>({})
@@ -141,7 +143,7 @@ export function Visor({ orden, series, rotulo }: Props) {
                 className={s.numero === actual.numero ? 'visor__miniatura visor__miniatura--activa' : 'visor__miniatura'}
                 onClick={() => setSerie(s.numero)}
               >
-                <img src={urlImagen(orden, s.numero, 1)} alt="" />
+                <img src={fuente(s.numero, 1)} alt="" />
               </button>
             </li>
           ))}
@@ -166,7 +168,7 @@ export function Visor({ orden, series, rotulo }: Props) {
           <img
             ref={imagen}
             className="visor__imagen"
-            src={urlImagen(orden, actual.numero, numero)}
+            src={fuente(actual.numero, numero)}
             alt=""
             draggable={false}
             style={{

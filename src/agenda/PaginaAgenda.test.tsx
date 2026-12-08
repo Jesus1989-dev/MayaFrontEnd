@@ -104,9 +104,35 @@ describe('PaginaAgenda (pantalla 03)', () => {
     await u.selectOptions(screen.getByLabelText('Especialidad / Área'), 'Medicina familiar')
 
     const medico = screen.getByLabelText('Médico')
-    expect(within(medico).getAllByRole('option').map((o) => o.textContent)).toEqual(['Dra. Elena López'])
+    expect(within(medico).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Todos (sin médico familiar asignado)',
+      'Dra. Elena López',
+    ])
     await waitFor(() => expect(medico).toHaveValue('2'))
   })
+
+  it('con «Todos» consulta la agenda de cada médico y lista sus horarios libres juntos', async () => {
+    const api = simularApi(BASE)
+    mostrar()
+    const u = userEvent.setup()
+    await agendaCargada()
+
+    await u.selectOptions(screen.getByLabelText('Médico'), 'Todos (sin médico familiar asignado)')
+
+    expect(screen.getByLabelText('Médico')).toHaveValue('-1')
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith(`/api/agenda?medicoId=2&fecha=${HOY}`, expect.anything()),
+    )
+    // Según la hora en que corre la prueba, quedan horarios libres o el aviso de que ya no hay.
+    expect(
+      await screen.findByText(
+        (_, el) =>
+          el?.getAttribute('aria-label') === 'Horarios libres de todos los médicos' ||
+          el?.textContent === 'No quedan horarios libres este día con ningún médico.',
+      ),
+    ).toBeInTheDocument()
+  })
+
 
   it('agenda al paciente que viene del registro en el horario elegido', async () => {
     const api = simularApi({
@@ -123,10 +149,10 @@ describe('PaginaAgenda (pantalla 03)', () => {
     await u.click(within(await agendaCargada()).getByRole('button', { name: '09:30 Disponible' }))
     expect(screen.getByLabelText('Horario')).toHaveValue('09:30')
     await u.type(screen.getByLabelText('Motivo'), 'Consulta de primera vez')
-    await u.click(screen.getByRole('button', { name: 'Agendar cita' }))
+    await u.click(screen.getByRole('button', { name: 'Agendar ficha' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Cita agendada: María Fernanda Ruiz Salgado a las 09:30 con Dr. Luis Méndez',
+      'Ficha agendada para hoy: María Fernanda Ruiz Salgado a las 09:30 con Dr. Luis Méndez',
     )
     const [, init] = api.mock.calls.find(([url]) => url === '/api/citas')!
     expect(JSON.parse(init!.body as string)).toEqual({
@@ -159,7 +185,7 @@ describe('PaginaAgenda (pantalla 03)', () => {
     await agendaCargada()
     await u.selectOptions(screen.getByLabelText('Horario'), '10:00')
     await u.type(screen.getByLabelText('Motivo'), 'Consulta de primera vez')
-    await u.click(screen.getByRole('button', { name: 'Agendar cita' }))
+    await u.click(screen.getByRole('button', { name: 'Agendar ficha' }))
 
     const aviso = await screen.findByRole('alert')
     expect(aviso).toHaveTextContent('Dr. Luis Méndez ya tiene una cita a las 10:00')
@@ -176,9 +202,49 @@ describe('PaginaAgenda (pantalla 03)', () => {
     mostrar()
 
     const horarios = await agendaCargada()
-    expect(within(horarios).getByRole('button', { name: '09:30 Pasado' })).toBeDisabled()
+    expect(within(horarios).getByRole('button', { name: '09:30 Sin cita' })).toBeDisabled()
     expect(within(horarios).getByRole('button', { name: '10:30 Disponible' })).toBeEnabled()
     expect(within(screen.getByLabelText('Horario')).queryByRole('option', { name: '09:30' })).not.toBeInTheDocument()
+  })
+
+  it('en un día anterior dice cómo quedó cada horario: atendido, no se presentó o sin cita', async () => {
+    const AYER = '2026-01-05'
+    const espacio = (hora: string, estadoCita: string | null) => ({
+      hora,
+      estado: estadoCita ? 'OCUPADO' : 'DISPONIBLE',
+      estadoCita,
+      cita: null,
+    })
+    simularApi({
+      ...BASE,
+      [`GET /api/agenda?medicoId=1&fecha=${AYER}`]: {
+        status: 200,
+        cuerpo: {
+          fecha: AYER,
+          medico: MEDICOS[0],
+          horarios: [espacio('08:00', 'LLEGO'), espacio('08:30', 'NO_SE_PRESENTO'), espacio('09:00', null)],
+        },
+      },
+    })
+    mostrar()
+    const u = userEvent.setup()
+    await agendaCargada()
+    await u.clear(screen.getByLabelText('Día'))
+    await u.type(screen.getByLabelText('Día'), AYER)
+
+    const horarios = await screen.findByRole('list', { name: 'Horarios del día' })
+    await waitFor(() => expect(within(horarios).getByText('Atendido')).toBeInTheDocument())
+    expect(within(horarios).getByText('No se presentó')).toBeInTheDocument()
+    expect(within(horarios).getByRole('button', { name: '09:00 Sin cita' })).toBeDisabled()
+    expect(screen.getByRole('heading', { name: 'Nueva cita' })).toBeInTheDocument()
+  })
+
+  it('lo de hoy es una ficha: el formulario dice «Nueva ficha (hoy)»', async () => {
+    simularApi(BASE)
+    mostrar()
+    await agendaCargada()
+    expect(screen.getByRole('heading', { name: 'Nueva ficha (hoy)' })).toBeInTheDocument()
+    expect(screen.getByText(/Horarios para ficha de/)).toBeInTheDocument()
   })
 
   describe('cuando la agenda de hoy ya terminó', () => {
@@ -226,7 +292,7 @@ describe('PaginaAgenda (pantalla 03)', () => {
     const u = userEvent.setup()
 
     await agendaCargada()
-    await u.click(screen.getByRole('button', { name: 'Agendar cita' }))
+    await u.click(screen.getByRole('button', { name: 'Agendar ficha' }))
 
     expect(await screen.findByText('Elige un paciente')).toBeInTheDocument()
     expect(screen.getByLabelText('Buscar por identificador único o CURP o RFC o nombre')).toBeInTheDocument()

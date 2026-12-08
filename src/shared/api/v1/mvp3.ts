@@ -24,6 +24,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/salas-imagen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Salas de imagenología con su estado
+         * @description Salas del área de imagenología con su modalidad (cada sala hace los estudios de su modalidad; al programar se elige entre ellas), su estado en la institución (disponible o fuera de servicio, con el motivo y desde cuándo), si es fija (nunca puede quedar fuera de servicio) y los estudios de hoy que tienen (sin contar los cancelados). Pantalla «Salas y equipos»: consulta para la recepción, control para el especialista en imagen. Roles permitidos: ADMINISTRADOR, RECEPCION_GABINETE y RADIOLOGO.
+         */
+        get: operations["listarSalasImagen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/salas-imagen/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Poner una sala disponible o fuera de servicio
+         * @description Una sala fuera de servicio no recibe estudios nuevos: programar o reprogramar ahí responde 409 `sala-fuera-de-servicio`. Los estudios que ya tenía programados se quedan. Fuera de servicio pide `motivo` (400 sin él) y, con `OTRO`, `observaciones` (400 sin ellas). Una sala fija no puede quedar fuera de servicio: 409 `sala-fija`. El cambio queda en la bitácora con el estado, el motivo y las observaciones anteriores y nuevos; si el estado no cambia, no se registra nada. La recepción solo consulta (reunión con el cliente del 04/12). Roles permitidos: ADMINISTRADOR y RADIOLOGO.
+         */
+        put: operations["cambiarEstadoSalaImagen"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/citas/{id}/estudios-recientes-imagen": {
         parameters: {
             query?: never;
@@ -102,7 +145,7 @@ export interface paths {
         };
         /**
          * Estudios de imagenología de hoy y pendientes de llegada
-         * @description Órdenes de la institución cuya `fechaHora` cae hoy en su zona (pantallas 07 y 07b), en cualquier estado, canceladas incluidas, ordenadas por `hora` y después por `id`, con paciente (nombre y número de expediente), médico, estudio, sala, estado, `posibleDuplicado` y el conteo de `pendientesDeLlegada`. `busqueda` filtra de forma opcional por número de expediente, CURP (desde el inicio) o nombre; en blanco no filtra y con un solo carácter no hay coincidencias. Lista acotada, no se pagina. Queda en la bitácora. Roles permitidos: RECEPCION_GABINETE, RADIOLOGO.
+         * @description Órdenes de la institución cuya `fechaHora` cae hoy en su zona (pantallas 07 y 07b), en cualquier estado, canceladas incluidas, ordenadas por `hora` y después por `id`, con paciente (nombre y número de expediente), médico, estudio, sala, estado, `posibleDuplicado` y el conteo de `pendientesDeLlegada`. `busqueda` filtra de forma opcional por número de expediente, CURP (desde el inicio) o nombre; en blanco no filtra y con un solo carácter no hay coincidencias. Lista acotada, no se pagina. Queda en la bitácora. Al especialista (RADIOLOGO) solo le salen los estudios de sus modalidades si el administrador se las marcó (`perfil.modalidades` en `mvp1.yaml`); sin modalidades, todos. Llegadas, no presentados, en sala, no procede, realizado, detalle e informe de otra modalidad responden 403 `fuera-de-modalidad`. Roles permitidos: RECEPCION_GABINETE, RADIOLOGO.
          */
         get: operations["listarOrdenesImagenHoy"];
         put?: never;
@@ -256,9 +299,55 @@ export interface paths {
         put?: never;
         /**
          * El estudio no procede
-         * @description El paciente llegó pero el estudio no se puede hacer (respuesta de producto del 03/12), por el equipo médico o por el paciente, con su motivo. La orden vuelve a `POR_PROGRAMAR`, sin fecha, y la recepción de gabinete la programa de nuevo. Solo desde `LLEGO` (409 `orden-no-reprogramable`). El evento queda en la bitácora. Roles permitidos: RADIOLOGO.
+         * @description El paciente llegó pero el estudio no se puede hacer, por el equipo médico o por el paciente, con su motivo. La orden queda `CANCELADA` con el motivo, que se ve en el expediente (`motivoNoRealizado` de la evidencia), y el médico recibe el aviso `NO_PROCEDE` para hacer una nueva solicitud (demo con el cliente del 04/12; antes volvía a `POR_PROGRAMAR`). Solo desde `LLEGO` (409 `orden-no-reprogramable`). El evento queda en la bitácora. Roles permitidos: RADIOLOGO.
          */
         post: operations["registrarNoProcedeImagen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ordenes-imagen/{id}/sin-horario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Avisar al médico que no hay horario disponible
+         * @description La recepción no encontró horario disponible para el estudio y avisa al médico que lo pidió (aviso `SIN_HORARIO`). Solo de una orden por programar (`POR_PROGRAMAR` o `NO_SE_PRESENTO`) (409 `transicion-no-valida`). Si ya hay un aviso «sin horario» de esa orden que el médico no ha visto, no se crea otro. Queda en la bitácora. Roles permitidos: RECEPCION_GABINETE.
+         */
+        post: operations["avisarSinHorarioImagen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ordenes-imagen/{id}/en-sala": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recibir al paciente en la sala
+         * @description El especialista confirma que el paciente que ya llegó a gabinete entró a la sala. Es una marca (`enSala` en las órdenes de hoy): la orden sigue en `LLEGO` hasta marcarla realizada. Solo desde `LLEGO` y una sola vez (409 `transicion-no-valida`). «No procede» la quita. Queda en la bitácora. Roles permitidos: RADIOLOGO.
+         */
+        post: operations["recibirEnSalaOrdenImagen"];
         delete?: never;
         options?: never;
         head?: never;
@@ -297,7 +386,7 @@ export interface paths {
         };
         /**
          * Lista de trabajo del radiólogo
-         * @description Estudios realizados pendientes por interpretar (`REALIZADO`) de cualquier día de la institución, con datos del paciente y motivo clínico (diagnóstico presuntivo y pregunta clínica). Paginada como `/trabajo-laboratorio` y ordenada, como ella, por `fechaHora` de la orden y después por `ordenId`, de menor a mayor; la prioridad no cambia el orden. Ver «Interpretación e informe». Queda en la bitácora. Roles permitidos: RADIOLOGO.
+         * @description Estudios realizados pendientes por interpretar (`REALIZADO`) de cualquier día de la institución, con datos del paciente y motivo clínico (diagnóstico presuntivo y pregunta clínica). Paginada como `/trabajo-laboratorio` y ordenada, como ella, por `fechaHora` de la orden y después por `ordenId`, de menor a mayor; la prioridad no cambia el orden. Ver «Interpretación e informe». Queda en la bitácora. Solo los estudios de las modalidades del especialista, si tiene (ver `/ordenes-imagen/hoy`). Roles permitidos: RADIOLOGO.
          */
         get: operations["listarTrabajoImagen"];
         put?: never;
@@ -447,6 +536,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/imagenes-ejemplo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Imágenes de ejemplo del visor
+         * @description Mientras la adquisición es simulada (PACS después), el visor muestra estas imágenes de la modalidad, una por serie. No son diagnósticas ni de pacientes: la radiografía es sintética y las demás son archivos DICOM públicos de prueba con los textos del equipo recortados. Roles permitidos: públicas.
+         */
+        get: operations["listarImagenesEjemplo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imagenes-ejemplo/{modalidad}/{serie}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Imagen de ejemplo (JPEG)
+         * @description La imagen de una serie de ejemplo, para la etiqueta `img` del visor (por eso es pública). Se puede guardar en caché un día. Roles permitidos: públicas.
+         */
+        get: operations["obtenerImagenEjemplo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -525,6 +654,18 @@ export interface components {
             readonly descripcion: string;
             readonly uri?: string | null;
         };
+        ImagenEjemplo: {
+            modalidad: components["schemas"]["ModalidadImagen"];
+            serie: number;
+            /** @example Tórax PA */
+            descripcion: string;
+            /** @description De dónde sale la imagen (sintética o archivo público de prueba). */
+            origen: string;
+            ancho: number;
+            alto: number;
+            /** @description Tamaño aproximado del píxel, para la regla del visor. */
+            mmPorPixel: number;
+        };
         /**
          * @description Modalidad DICOM del estudio (`US` ultrasonido, `DX` radiografía digital, `CT` tomografía).
          * @enum {string}
@@ -537,6 +678,41 @@ export interface components {
             /** @example Ultrasonido 1 */
             nombre: string;
         };
+        /** @enum {string} */
+        EstadoSalaImagen: "DISPONIBLE" | "FUERA_DE_SERVICIO";
+        /** @description Sala del gabinete con su estado en la institución. */
+        SalaConEstado: {
+            /** Format: int64 */
+            id: number;
+            /** @example US-1 */
+            codigo: string;
+            /** @example Ultrasonido 1 */
+            nombre: string;
+            /**
+             * @description Modalidad DICOM de los estudios de la sala.
+             * @example US
+             */
+            modalidad: string | null;
+            estado: components["schemas"]["EstadoSalaImagen"];
+            /** @description Estudios de hoy en la sala, sin contar los cancelados. */
+            estudiosHoy: number;
+            /** @description Sala fija; nunca puede quedar fuera de servicio. */
+            fija: boolean;
+            /** @description Por qué está fuera de servicio; nulo si está disponible. */
+            motivo: components["schemas"]["MotivoFueraDeServicio"] | null;
+            /** @description Detalle del motivo; nulo si está disponible. */
+            observaciones: string | null;
+            /**
+             * Format: date-time
+             * @description Desde cuándo está fuera de servicio; nulo si está disponible.
+             */
+            desde: string | null;
+        };
+        /**
+         * @description Por qué una sala o un equipo está fuera de servicio.
+         * @enum {string}
+         */
+        MotivoFueraDeServicio: "SIN_REACTIVOS" | "SIN_INSUMOS" | "MANTENIMIENTO" | "DESCOMPUESTO" | "CALIBRACION" | "LIMPIEZA" | "FALLA_ELECTRICA" | "SIN_PERSONAL" | "ACTUALIZACION" | "OTRO";
         EstudioImagen: {
             id: components["schemas"]["Id"];
             /** @example Ultrasonido abdominal */
@@ -645,6 +821,11 @@ export interface components {
         ReprogramacionOrdenImagen: {
             /** Format: date-time */
             fechaHora: string;
+            /**
+             * @description Clave de la sala donde se hará (pedido del 06/12): una de la misma modalidad que el estudio (400 en `sala` si no). Sin sala, se queda la que tenía la orden o, si no tenía, la del estudio en el catálogo. Fuera de servicio responde 409 `sala-fuera-de-servicio`.
+             * @example US-2
+             */
+            sala?: string | null;
         };
         MotivoOrdenImagen: {
             /**
@@ -695,6 +876,11 @@ export interface components {
             /** @description Según «Posible duplicado» en la descripción general. */
             posibleDuplicado: boolean;
             loSolicitoDeTodosModos: boolean;
+            /** @description El especialista ya recibió al paciente en la sala (POST /ordenes-imagen/{id}/en-sala). */
+            enSala: boolean;
+            prioridad: components["schemas"]["PrioridadSolicitud"];
+            /** @description Motivo de la urgencia que capturó el médico; nulo si la prioridad es ordinaria. */
+            motivoUrgencia: string | null;
         };
         TrabajoImagen: {
             ordenId: components["schemas"]["Id"];
@@ -809,8 +995,10 @@ export interface components {
             conclusion?: string | null;
             /** @description Solo en los `FIRMADO`. */
             enlaceVisor?: string | null;
+            /** @description Por qué no se realizó, en las órdenes `CANCELADA` («no procede» con su causa y motivo, o cancelación por duplicado). Nulo en las demás. */
+            motivoNoRealizado?: string | null;
         };
-        /** @description Aviso para el médico sobre un informe de imagenología firmado. */
+        /** @description Aviso para el médico de imagenología: informe firmado, estudio que no procedió (con su causa y motivo) o estudio sin horario disponible. */
         AvisoImagen: {
             id: components["schemas"]["Id"];
             ordenId: components["schemas"]["Id"];
@@ -821,10 +1009,14 @@ export interface components {
             numeroAcceso: string;
             /**
              * Format: date-time
-             * @description Momento de la firma del informe.
+             * @description Momento del aviso (para el informe, el de la firma).
              */
             fecha: string;
             visto: boolean;
+            /** @enum {string} */
+            tipo: "INFORME" | "NO_PROCEDE" | "SIN_HORARIO";
+            /** @description En NO_PROCEDE, la causa y el motivo («Paciente: …» o «Equipo médico: …»). */
+            motivo?: string | null;
         };
     };
     responses: {
@@ -937,6 +1129,67 @@ export interface operations {
             };
             401: components["responses"]["NoAutenticado"];
             403: components["responses"]["SinPermiso"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    listarSalasImagen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Salas de la institución. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaConEstado"][];
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    cambiarEstadoSalaImagen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    estado: components["schemas"]["EstadoSalaImagen"];
+                    /** @description Obligatorio con `FUERA_DE_SERVICIO`; se ignora con `DISPONIBLE`. */
+                    motivo?: components["schemas"]["MotivoFueraDeServicio"] | null;
+                    /** @description Detalle del motivo; obligatorio con `OTRO`. */
+                    observaciones?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Sala con su nuevo estado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaConEstado"];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
             500: components["responses"]["ErrorServidor"];
         };
     };
@@ -1253,7 +1506,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Orden de vuelta por programar. */
+            /** @description Orden cerrada por «no procede». */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1263,6 +1516,55 @@ export interface operations {
                 };
             };
             400: components["responses"]["SolicitudInvalida"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    avisarSinHorarioImagen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Médico avisado. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recibirEnSalaOrdenImagen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paciente en la sala. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrdenImagen"];
+                };
+            };
             401: components["responses"]["NoAutenticado"];
             403: components["responses"]["SinPermiso"];
             404: components["responses"]["NoEncontrado"];
@@ -1528,6 +1830,55 @@ export interface operations {
             400: components["responses"]["SolicitudInvalida"];
             401: components["responses"]["NoAutenticado"];
             403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    listarImagenesEjemplo: {
+        parameters: {
+            query: {
+                modalidad: components["schemas"]["ModalidadImagen"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Series de ejemplo de la modalidad, en orden. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImagenEjemplo"][];
+                };
+            };
+            400: components["responses"]["SolicitudInvalida"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    obtenerImagenEjemplo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                modalidad: components["schemas"]["ModalidadImagen"];
+                serie: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Imagen JPEG. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
             404: components["responses"]["NoEncontrado"];
             500: components["responses"]["ErrorServidor"];
         };

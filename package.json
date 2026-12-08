@@ -1,8 +1,7 @@
 {
-  "name": "maya-frontend",
+  "name": "frontend",
   "private": true,
   "version": "0.0.0",
-  "description": "Frontend del expediente clinico integrado MAYA: personal, laboratorio, imagenologia y portal del paciente.",
   "type": "module",
   "scripts": {
     "dev": "vite",

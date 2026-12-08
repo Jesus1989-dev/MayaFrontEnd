@@ -16,7 +16,7 @@ import { api } from '../shared/api/cliente'
 import type { components } from '../shared/api/v1/mvp1'
 import type { Rol } from '../shared/layout/menus'
 import { hoyIso } from '../agenda/api'
-import type { Alta, Baja, EstadoUsuario, Impacto, UsuarioPersonal } from './api'
+import type { Alta, Baja, EstadoUsuario, Impacto, Modalidad, UsuarioPersonal } from './api'
 
 type PersonalV1 = components['schemas']['Personal']
 type AltaV1 = components['schemas']['PersonalAlta']
@@ -36,7 +36,7 @@ const ETIQUETAS: Record<Rol, string> = {
   RECEPCION: 'Recepción',
   ENFERMERIA: 'Enfermería',
   RECEPCION_LABORATORIO: 'Recepción de laboratorio',
-  RECEPCION_GABINETE: 'Recepción de gabinete',
+  RECEPCION_GABINETE: 'Recepción de imagenología',
   LABORATORISTA: 'Laboratorista',
   ESPECIALISTA_IMAGEN: 'Radiólogo',
   AUDITOR: 'Auditor',
@@ -101,6 +101,7 @@ async function perfil(alta: Alta): Promise<AltaV1['perfil']> {
     cedulaProfesional: alta.cedulaProfesional,
     area: alta.area ?? alta.especialidad,
     vigenciaAccesoHasta: alta.vigenciaHasta,
+    ...(alta.rol === 'ESPECIALISTA_IMAGEN' ? { modalidades: alta.modalidades ?? [] } : {}),
   }
 }
 
@@ -150,6 +151,7 @@ export function deUsuario(p: PersonalV1, lista: EspecialidadV1[]): UsuarioPerson
     fechaBaja: p.fechaBaja ?? null,
     motivoBaja: null,
     vigenciaHasta: perfilV1 && 'vigenciaAccesoHasta' in perfilV1 ? (perfilV1.vigenciaAccesoHasta ?? null) : null,
+    modalidades: perfilV1 && 'modalidades' in perfilV1 ? (perfilV1.modalidades ?? []) : [],
   }
 }
 
@@ -174,7 +176,7 @@ export async function crear(alta: Alta): Promise<UsuarioPersonal> {
  * Cambio de rol: maya-main reemplaza datos y perfil completos. Se conserva el perfil si es del mismo tipo; si no, va
  * uno vacío del rol nuevo (un médico nuevo necesita cédula y especialidad: lo rechaza con 400 y su motivo).
  */
-export async function cambiarRol(id: number, rol: Rol): Promise<UsuarioPersonal> {
+export async function cambiarRol(id: number, rol: Rol, modalidades?: Modalidad[]): Promise<UsuarioPersonal> {
   const actual = await api.get<PersonalV1>(`/api/v1/personal/${id}`)
   const nuevo = rolV1(rol)
   const mismoTipo = (r: RolV1) => (r === 'MEDICO' ? 'M' : r === 'RECEPCION' || r === 'ENFERMERIA' ? 'R' : 'O')
@@ -186,6 +188,9 @@ export async function cambiarRol(id: number, rol: Rol): Promise<UsuarioPersonal>
         : mismoTipo(nuevo) === 'O'
           ? {}
           : (actual.perfil as AltaV1['perfil'])
+  // Especialista de imagenología: sus modalidades van en el perfil; en los demás roles el backend las ignora.
+  const perfilFinal: AltaV1['perfil'] =
+    nuevo === 'RADIOLOGO' && modalidades !== undefined ? { ...(perfilNuevo as object), modalidades } : perfilNuevo
   const cuerpo: AltaV1 = {
     nombres: actual.nombres,
     primerApellido: actual.primerApellido,
@@ -195,7 +200,7 @@ export async function cambiarRol(id: number, rol: Rol): Promise<UsuarioPersonal>
     telefono: actual.telefono,
     fechaAlta: actual.fechaAlta,
     rol: nuevo,
-    perfil: perfilNuevo,
+    perfil: perfilFinal,
   }
   return convertir(await api.put<PersonalV1>(`/api/v1/personal/${id}`, cuerpo))
 }

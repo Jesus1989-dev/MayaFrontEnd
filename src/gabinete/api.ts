@@ -1,3 +1,4 @@
+import type { CambioEquipo, MotivoFueraDeServicio } from '../shared/equipos/motivos'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Diagnostico } from '../consulta/api'
 import type { EstadoOrden } from '../laboratorio/api'
@@ -13,11 +14,12 @@ export type EstadoInforme = 'BORRADOR' | 'FIRMADO'
 
 export const NOMBRE_MODALIDAD: Record<Modalidad, string> = { US: 'Ultrasonido', RX: 'Rayos X', TC: 'Tomografía' }
 
+/** La otra orden del mismo estudio. maya-main solo dice que existe (sin folio, fecha ni estado): van nulos. */
 export interface Duplicado {
-  folio: string
+  folio: string | null
   estudio: string
-  fecha: string
-  estado: EstadoOrden
+  fecha: string | null
+  estado: EstadoOrden | null
 }
 
 export interface FilaGabinete {
@@ -67,6 +69,11 @@ export interface VistaSala {
   equipo: string
   estado: EstadoSala
   estudiosHoy: number
+  /** Sala fija: nunca queda fuera de servicio (reunión del 04/12). El backend actual no lo manda. */
+  fija?: boolean
+  motivo?: MotivoFueraDeServicio | null
+  observaciones?: string | null
+  desde?: string | null
 }
 
 export interface VistaInforme {
@@ -160,14 +167,20 @@ export function useSalas() {
 export function useCambiarSala() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, estado }: { id: number; estado: EstadoSala }) =>
-      esMayaMain() ? v1.cambiarSala() : api.put<VistaSala>(`/api/gabinete/salas/${id}`, { estado }),
+    mutationFn: ({ id, estado, motivo, observaciones }: CambioEquipo) =>
+      esMayaMain()
+        ? v1.cambiarSala(id, estado, motivo, observaciones)
+        : api.put<VistaSala>(`/api/gabinete/salas/${id}`, { estado, motivo, observaciones }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CLAVE_SALAS }),
   })
 }
 
-export function useAgendaEspecialista() {
-  return useQuery({ queryKey: CLAVE_AGENDA, queryFn: () => (esMayaMain() ? v1.agendaEspecialista() : api.get<AgendaEspecialista>('/api/gabinete/agenda')) })
+/** Agenda del especialista; con `fecha` (aaaa-mm-dd), la de ese día (maya-main). */
+export function useAgendaEspecialista(fecha = '') {
+  return useQuery({
+    queryKey: [...CLAVE_AGENDA, fecha],
+    queryFn: () => (esMayaMain() ? v1.agendaEspecialista(fecha) : api.get<AgendaEspecialista>('/api/gabinete/agenda')),
+  })
 }
 
 /** "Confirmar llegada a gabinete": el especialista recibe al paciente en su sala. */

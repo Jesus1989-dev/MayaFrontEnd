@@ -3,20 +3,34 @@ import { Link, useSearchParams } from 'react-router'
 import { TIPOS_CITA } from '../agenda/api'
 import { useCitasDeHoy } from '../enfermeria/api'
 import { SEXOS } from '../pacientes/api'
-import { ApiError } from '../shared/api/cliente'
+import { FichaIdentificacion } from './FichaIdentificacion'
+import { EDAD_GINECO_OBLIGATORIO, GinecoObstetricos } from './GinecoObstetricos'
+import { Interrogatorio } from './Interrogatorio'
+import { AntecedentesCompletos } from './AntecedentesCompletos'
+import { ExploracionFisica } from './ExploracionFisica'
+import { PronosticoTratamiento } from './PronosticoTratamiento'
+import { Descarga } from '../shared/api/Descarga'
+import { ApiError, urlApi } from '../shared/api/cliente'
 import { EstadoError } from '../shared/errores/EstadoError'
 import {
+  antecedentesCompletos,
+  claveDiagnostico,
   useActualizarAlergias,
+  useAntecedentes,
   useContextoConsulta,
   useGuardarNota,
   useNotasDePaciente,
+  usaAntecedentes,
   usaCorreccion,
   type ContextoConsulta,
   type Diagnostico,
   type VistaNota,
-  textoDiagnostico,
+  textoDiagnosticoCompleto,
+  claveBorradorNota,
 } from './api'
 import { FotoPaciente } from '../shared/paciente/FotoPaciente'
+import { esMayaMain } from '../shared/api/backend'
+import { estudiosNoRealizados, useResultados } from '../resultados/api'
 import { borrarBorradorLocal, leerBorradorLocal, useBorradorLocal } from '../shared/borradorLocal'
 import { BuscadorDiagnostico } from './BuscadorDiagnostico'
 import { FormularioAdenda } from './FormularioAdenda'
@@ -25,6 +39,15 @@ import '../enfermeria/enfermeria.css'
 import './consulta.css'
 
 const MENSAJE_SIN_DIAGNOSTICO = 'Elige un diagnóstico del catálogo antes de firmar la nota.'
+const MENSAJE_SIN_ANTECEDENTES =
+  'En la consulta de primera vez el expediente va completo: guarda los antecedentes heredofamiliares, personales patológicos y no patológicos antes de firmar.'
+
+/**
+ * Primera vez: historia clínica con el expediente completo (NOM-024). Subsecuente: nota de evolución (demo con el
+ * cliente del 04/12).
+ */
+const tituloNota = (tipo: ContextoConsulta['cita']['tipo']) =>
+  tipo === 'PRIMERA_VEZ' ? 'Historia clínica · Primera vez (SOAP)' : 'Consulta subsecuente (SOAP)'
 
 function fechaCorta(iso: string) {
   const d = new Date(iso)
@@ -118,6 +141,33 @@ function Campo({
   )
 }
 
+/** Antecedentes del paciente (NOM-024). En primera vez son obligatorios; en subsecuente se revisan y actualizan. */
+function SeccionAntecedentes({
+  pacienteId,
+  primeraVez,
+  error,
+  alGuardar,
+}: {
+  pacienteId: number
+  primeraVez: boolean
+  error?: string
+  alGuardar: () => void
+}) {
+  const antecedentes = useAntecedentes(pacienteId)
+  if (antecedentes.isPending) return <p className="cargando">Cargando antecedentes…</p>
+  if (antecedentes.isError) return <p className="aviso-error">No se pudieron leer los antecedentes del paciente.</p>
+  return (
+    <AntecedentesCompletos
+      key={antecedentes.data.actualizadosEn ?? 'nuevos'}
+      pacienteId={pacienteId}
+      inicial={antecedentes.data}
+      primeraVez={primeraVez}
+      error={error}
+      alGuardar={alGuardar}
+    />
+  )
+}
+
 /** Lo que se guarda en el navegador mientras no llega al servidor. */
 type BorradorNota = {
   subjetivo: string
@@ -131,11 +181,12 @@ type BorradorNota = {
 function FormularioNota({ contexto }: { contexto: ContextoConsulta }) {
   const guardar = useGuardarNota(contexto.cita.id)
   // Si la sesión expiró o se cayó la conexión antes de guardar, se recupera lo que se escribía (mockup 12).
-  const claveBorrador = `nota-${contexto.cita.id}`
+  const claveBorrador = claveBorradorNota(contexto.cita.id)
   const [recuperado] = useState(() => leerBorradorLocal<BorradorNota>(claveBorrador))
   const inicial = recuperado ?? contexto.nota
   const [subjetivo, setSubjetivo] = useState(inicial?.subjetivo ?? '')
-  const [objetivo, setObjetivo] = useState(inicial?.objetivo ?? contexto.somatometria ?? '')
+  // Un borrador con el objetivo vacío también toma la somatometría que se registró después.
+  const [objetivo, setObjetivo] = useState(inicial?.objetivo || contexto.somatometria || '')
   const [presuntivo, setPresuntivo] = useState<Diagnostico | null>(inicial?.diagnosticoPresuntivo ?? null)
   const [final, setFinal] = useState<Diagnostico | null>(inicial?.diagnosticoFinal ?? null)
   const [plan, setPlan] = useState(inicial?.plan ?? '')
@@ -154,7 +205,10 @@ function FormularioNota({ contexto }: { contexto: ContextoConsulta }) {
       setEditado(true)
     }
   const [errorPresuntivo, setErrorPresuntivo] = useState<string | undefined>()
+  const [errorAntecedentes, setErrorAntecedentes] = useState<string | undefined>()
   const [confirmando, setConfirmando] = useState(false)
+  const primeraVez = contexto.cita.tipo === 'PRIMERA_VEZ'
+  const antecedentes = useAntecedentes(usaAntecedentes() ? contexto.paciente.id : null)
   const [guardadoA, setGuardadoA] = useState<string | null>(
     contexto.nota ? horaCorta(contexto.nota.actualizadaEn) : null,
   )
@@ -167,8 +221,8 @@ function FormularioNota({ contexto }: { contexto: ContextoConsulta }) {
         solicitud: {
           subjetivo,
           objetivo,
-          diagnosticoPresuntivo: presuntivo && { sistema: presuntivo.sistema, codigo: presuntivo.codigo },
-          diagnosticoFinal: final && { sistema: final.sistema, codigo: final.codigo },
+          diagnosticoPresuntivo: presuntivo && claveDiagnostico(presuntivo),
+          diagnosticoFinal: final && claveDiagnostico(final),
           plan,
           notaEvolucion: evolucion,
         },
@@ -193,6 +247,11 @@ function FormularioNota({ contexto }: { contexto: ContextoConsulta }) {
       setErrorPresuntivo(MENSAJE_SIN_DIAGNOSTICO)
       return
     }
+    // NOM-024: la primera vez exige el expediente completo (los antecedentes guardados).
+    if (usaAntecedentes() && primeraVez && !(antecedentes.data && antecedentesCompletos(antecedentes.data))) {
+      setErrorAntecedentes(MENSAJE_SIN_ANTECEDENTES)
+      return
+    }
     setConfirmando(true)
   }
 
@@ -201,7 +260,13 @@ function FormularioNota({ contexto }: { contexto: ContextoConsulta }) {
 
   return (
     <form className="tarjeta nota" onSubmit={(e) => e.preventDefault()} noValidate>
-      <h2>Nota de consulta (SOAP){contexto.nota?.corrigeANotaId ? ' · Corrección' : ''}</h2>
+      <div className="nota__titulo">
+        <h2>
+          {tituloNota(contexto.cita.tipo)}
+          {contexto.nota?.corrigeANotaId ? ' · Corrección' : ''}
+        </h2>
+        {usaAntecedentes() && <PdfHistoria citaId={contexto.cita.id} />}
+      </div>
       {contexto.nota?.corrigeANotaId && (
         <p className="tabla__secundario">
           Corrige la nota firmada de esta cita. Motivo: {contexto.nota.motivoCorreccion}. Al firmarla, la original se
@@ -213,8 +278,24 @@ function FormularioNota({ contexto }: { contexto: ContextoConsulta }) {
           Recuperamos lo que escribías y no se había guardado. Revísalo y guarda el borrador.
         </p>
       )}
+      {usaAntecedentes() && (
+        <SeccionAntecedentes
+          pacienteId={contexto.paciente.id}
+          primeraVez={primeraVez}
+          error={errorAntecedentes}
+          alGuardar={() => setErrorAntecedentes(undefined)}
+        />
+      )}
+      {usaAntecedentes() && (
+        <GinecoObstetricos
+          pacienteId={contexto.paciente.id}
+          obligatorio={contexto.paciente.sexo === 'MUJER' && contexto.paciente.edad >= EDAD_GINECO_OBLIGATORIO}
+        />
+      )}
+      {usaAntecedentes() && primeraVez && <Interrogatorio citaId={contexto.cita.id} motivo={contexto.cita.motivo} />}
       <Campo etiqueta="S · Subjetivo" valor={subjetivo} alCambiar={cambiar(setSubjetivo)} />
       <Campo etiqueta="O · Objetivo" valor={objetivo} alCambiar={cambiar(setObjetivo)} />
+      {usaAntecedentes() && <ExploracionFisica citaId={contexto.cita.id} />}
       <Link className="boton boton--primario nota__resultados" to={`/medico/resultados?paciente=${contexto.paciente.id}`}>
         Consultar resultados de estudios
       </Link>
@@ -236,6 +317,7 @@ function FormularioNota({ contexto }: { contexto: ContextoConsulta }) {
         alCambiar={cambiar(setFinal)}
       />
       <Campo etiqueta="P · Plan" valor={plan} alCambiar={cambiar(setPlan)} />
+      {usaAntecedentes() && <PronosticoTratamiento citaId={contexto.cita.id} />}
       <Campo etiqueta="Nota médica o de evolución" valor={evolucion} alCambiar={cambiar(setEvolucion)} sugerencia="Se observa…" />
 
       {errorGeneral && (
@@ -325,18 +407,30 @@ function Adendas({ nota, corregible = true }: { nota: VistaNota; corregible?: bo
   )
 }
 
-function NotaFirmada({ nota }: { nota: VistaNota }) {
+/** PDF de la historia clínica o nota de evolución de la consulta (etapa 6), con los apartados de la NOM-004. */
+function PdfHistoria({ citaId }: { citaId: number }) {
+  return (
+    <Descarga className="boton boton--contorno" url={urlApi(`/api/v1/citas/${citaId}/historia-clinica/pdf`)} nombre={`historia-clinica-${citaId}.pdf`}>
+      Descargar PDF
+    </Descarga>
+  )
+}
+
+function NotaFirmada({ nota, tipo }: { nota: VistaNota; tipo: ContextoConsulta['cita']['tipo'] }) {
   return (
     <section className="tarjeta nota">
-      <h2>Nota de consulta (SOAP) · Firmada</h2>
+      <div className="nota__titulo">
+        <h2>{tituloNota(tipo)} · Firmada</h2>
+        {usaAntecedentes() && <PdfHistoria citaId={nota.citaId} />}
+      </div>
       <p className="tabla__secundario">
         Firmada por {nota.medico} · {fechaCorta(nota.firmadaEn!)} {horaCorta(nota.firmadaEn!)}
       </p>
       <dl className="nota__lectura">
         <Renglon etiqueta="S · Subjetivo" valor={nota.subjetivo} />
         <Renglon etiqueta="O · Objetivo" valor={nota.objetivo} />
-        <Renglon etiqueta="A · Diagnóstico presuntivo" valor={nota.diagnosticoPresuntivo && textoDiagnostico(nota.diagnosticoPresuntivo)} />
-        <Renglon etiqueta="A · Diagnóstico final" valor={nota.diagnosticoFinal && textoDiagnostico(nota.diagnosticoFinal)} />
+        <Renglon etiqueta="A · Diagnóstico presuntivo" valor={nota.diagnosticoPresuntivo && textoDiagnosticoCompleto(nota.diagnosticoPresuntivo)} />
+        <Renglon etiqueta="A · Diagnóstico final" valor={nota.diagnosticoFinal && textoDiagnosticoCompleto(nota.diagnosticoFinal)} />
         <Renglon etiqueta="P · Plan" valor={nota.plan} />
         <Renglon etiqueta="Nota médica o de evolución" valor={nota.notaEvolucion} />
       </dl>
@@ -345,27 +439,75 @@ function NotaFirmada({ nota }: { nota: VistaNota }) {
   )
 }
 
+/**
+ * Estudios que imagenología no pudo hacer («no procede», p. ej. equipo descompuesto) y que el médico aún no vuelve a
+ * pedir (demo con el cliente del 04/12). La consulta abierta es de hoy, así que «Volver a solicitar» la usa.
+ */
+function EstudiosNoRealizados({ pacienteId, citaId }: { pacienteId: number; citaId: number }) {
+  const resultados = useResultados(esMayaMain() ? pacienteId : null)
+  const id = useId()
+  const pendientes = estudiosNoRealizados(resultados.data?.solicitudes ?? [])
+  if (pendientes.length === 0) return null
+  return (
+    <section className="tarjeta lateral no-realizados" aria-labelledby={id}>
+      <h2 id={id}>Estudios no realizados</h2>
+      <p className="lateral__descripcion">No se pudieron hacer y regresaron a ti. Si aún los necesitas, vuelve a pedirlos.</p>
+      <ul className="no-realizados__lista">
+        {pendientes.map((e) => (
+          <li key={e.ordenId}>
+            <span className="tabla__principal">{e.estudio}</span>
+            <span className="tabla__secundario">
+              {e.tipo === 'IMAGEN' ? 'Imagen' : 'Laboratorio'} · solicitado el {fechaCorta(e.solicitadaEn)}
+            </span>
+            <span className="no-realizados__motivo">{e.motivo}</span>
+          </li>
+        ))}
+      </ul>
+      <Link className="boton boton--secundario lateral__accion" to={`/medico/solicitud?cita=${citaId}`}>
+        Volver a solicitar
+      </Link>
+    </section>
+  )
+}
+
+/** Notas anteriores del paciente (Angie, 08/12): listado por fecha, de la más reciente a la más antigua; cada una se despliega. */
 function NotasAnteriores({ pacienteId, excluir }: { pacienteId: number; excluir: number | null }) {
   const notas = useNotasDePaciente(pacienteId)
-  const anteriores = (notas.data ?? []).filter((n) => n.id !== excluir)
+  const anteriores = (notas.data ?? [])
+    .filter((n) => n.id !== excluir)
+    .sort((a, b) => (b.firmadaEn ?? b.actualizadaEn).localeCompare(a.firmadaEn ?? a.actualizadaEn))
   const id = useId()
 
   return (
     <section className="tarjeta lateral" aria-labelledby={id}>
       <h2 id={id}>Notas anteriores</h2>
       {notas.isSuccess && anteriores.length === 0 && <p className="tabla__secundario">Sin notas firmadas anteriores.</p>}
-      {anteriores.map((n) => (
-        <article key={n.id} className="nota-previa">
-          <div className="nota-previa__cabecera">
-            <span className="nota-previa__fecha">
-              {fechaCorta(n.firmadaEn!)} · {n.medico}
-            </span>
-            <span className="nota-previa__firmada">Firmada</span>
-          </div>
-          {n.diagnosticoPresuntivo && <p>{textoDiagnostico(n.diagnosticoPresuntivo)}</p>}
-          <Adendas nota={n} corregible={false} />
-        </article>
-      ))}
+      {anteriores.length > 0 && <p className="tabla__secundario">{anteriores.length} {anteriores.length === 1 ? 'nota' : 'notas'}, de la más reciente a la más antigua.</p>}
+      <ol className="notas-previas">
+        {anteriores.map((n) => (
+          <li key={n.id}>
+            <article className="nota-previa">
+            <details>
+              <summary className="nota-previa__cabecera">
+                <span className="nota-previa__fecha">
+                  {fechaCorta(n.firmadaEn ?? n.actualizadaEn)} · {n.medico}
+                </span>
+                <span className="nota-previa__firmada">{n.estado === 'FIRMADA' ? 'Firmada' : 'Borrador'}</span>
+                {n.diagnosticoPresuntivo && <span className="nota-previa__diagnostico">{textoDiagnosticoCompleto(n.diagnosticoPresuntivo)}</span>}
+              </summary>
+              <dl className="nota-previa__contenido">
+                {n.subjetivo && (<><dt>S · Subjetivo</dt><dd>{n.subjetivo}</dd></>)}
+                {n.objetivo && (<><dt>O · Objetivo</dt><dd>{n.objetivo}</dd></>)}
+                {n.diagnosticoFinal && (<><dt>Diagnóstico final</dt><dd>{textoDiagnosticoCompleto(n.diagnosticoFinal)}</dd></>)}
+                {n.plan && (<><dt>P · Plan</dt><dd>{n.plan}</dd></>)}
+                {n.notaEvolucion && (<><dt>Nota de evolución</dt><dd>{n.notaEvolucion}</dd></>)}
+              </dl>
+            </details>
+            <Adendas nota={n} corregible={false} />
+            </article>
+          </li>
+        ))}
+      </ol>
     </section>
   )
 }
@@ -391,7 +533,7 @@ function ListaParaConsulta() {
         {listos.length > 0 && (
           <table className="tabla tabla--plana">
             <tbody>
-              {listos.map((c, i) => (
+              {listos.map((c) => (
                 <tr key={c.id}>
                   <td>{c.hora}</td>
                   <td>
@@ -399,7 +541,7 @@ function ListaParaConsulta() {
                     <span className="tabla__secundario">Exp. {c.numeroExpediente}</span>
                   </td>
                   <td className="tabla__acciones">
-                    <button type="button" className={i === 0 ? 'boton boton--primario' : 'boton boton--secundario'} onClick={() => setParametros({ cita: String(c.id) })}>
+                    <button type="button" className="boton boton--secundario" onClick={() => setParametros({ cita: String(c.id) })}>
                       Iniciar consulta
                     </button>
                   </td>
@@ -413,11 +555,38 @@ function ListaParaConsulta() {
   )
 }
 
+/**
+ * Si el médico inicia la consulta sin somatometría, se le pregunta si la va a tomar (demo con el cliente del 04/12).
+ * «Continuar sin somatometría» lo recuerda para esa cita en esta pestaña.
+ */
+function PreguntaSomatometria({ citaId, alContinuar }: { citaId: number; alContinuar: () => void }) {
+  const id = useId()
+  return (
+    <section className="tarjeta pregunta-somatometria" role="alertdialog" aria-labelledby={id}>
+      <h2 id={id}>El paciente no tiene somatometría</h2>
+      <p>Nadie ha tomado sus signos vitales en esta cita. ¿Vas a tomar la somatometría antes de la consulta?</p>
+      <div className="nota__acciones">
+        <Link className="boton boton--primario" to={`/medico/somatometria?cita=${citaId}`}>
+          Sí, tomar somatometría
+        </Link>
+        <button type="button" className="boton boton--secundario" onClick={alContinuar}>
+          No, continuar sin somatometría
+        </button>
+      </div>
+    </section>
+  )
+}
+
+const claveSinSomatometria = (citaId: number) => `consulta-sin-somatometria-${citaId}`
+
 /** Médico · Consulta en curso y nota SOAP (pantalla 07). */
 export function PaginaConsulta() {
   const [parametros] = useSearchParams()
   const citaId = Number(parametros.get('cita')) || null
   const contexto = useContextoConsulta(citaId)
+  const [sinSomatometria, setSinSomatometria] = useState(
+    () => citaId !== null && sessionStorage.getItem(claveSinSomatometria(citaId)) === '1',
+  )
 
   if (citaId === null) return <ListaParaConsulta />
   if (contexto.isPending) return <p className="cargando">Cargando…</p>
@@ -430,23 +599,36 @@ export function PaginaConsulta() {
   }
 
   const c = contexto.data
+  // Mientras la cita no tenga somatometría y su nota no esté firmada (aunque ya haya un borrador).
+  const preguntar = c.somatometria === null && c.nota?.estado !== 'FIRMADA' && !sinSomatometria
   return (
     <div className="consulta">
       <CabeceraPaciente contexto={c} />
+      <FichaIdentificacion pacienteId={c.paciente.id} primeraVez={c.cita.tipo === 'PRIMERA_VEZ'} />
+      {preguntar && (
+        <PreguntaSomatometria
+          citaId={c.cita.id}
+          alContinuar={() => {
+            sessionStorage.setItem(claveSinSomatometria(c.cita.id), '1')
+            setSinSomatometria(true)
+          }}
+        />
+      )}
       <div className="consulta__cuerpo">
         {c.nota?.estado === 'FIRMADA' ? (
-          <NotaFirmada nota={c.nota} />
+          <NotaFirmada nota={c.nota} tipo={c.cita.tipo} />
         ) : (
           <FormularioNota key={c.cita.id} contexto={c} />
         )}
         <div className="consulta__lateral">
           <section className="tarjeta lateral">
-            <h2>Solicitar estudios de laboratorio y/o gabinete</h2>
+            <h2>Solicitar estudios de laboratorio y/o imagenología</h2>
             <p className="lateral__descripcion">Indica diagnóstico presuntivo y estudios de laboratorio e imagen.</p>
             <Link className="boton boton--primario lateral__accion" to={`/medico/solicitud?cita=${c.cita.id}`}>
               Continuar con la solicitud
             </Link>
           </section>
+          <EstudiosNoRealizados pacienteId={c.paciente.id} citaId={c.cita.id} />
           <NotasAnteriores pacienteId={c.paciente.id} excluir={c.nota?.id ?? null} />
         </div>
       </div>

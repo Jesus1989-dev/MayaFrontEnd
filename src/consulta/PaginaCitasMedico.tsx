@@ -30,7 +30,7 @@ export function PaginaCitasMedico() {
       </header>
 
       <section className="tarjeta tarjeta--tabla">
-        <h2 className="tarjeta__titulo">Citas de hoy · {listos} listos para consulta</h2>
+        <h2 className="tarjeta__titulo">Fichas de hoy · {listos} listos para consulta</h2>
         {citas.isPending && <p className="cargando">Cargando…</p>}
         {citas.isSuccess && todas.length === 0 && <p className="tarjeta__vacio">No tienes citas hoy.</p>}
         {todas.length > 0 && (

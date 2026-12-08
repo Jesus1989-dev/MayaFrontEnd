@@ -143,7 +143,7 @@ describe("Programar cita de estudios (05b)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("lista las solicitudes por programar con la primera como acción principal", async () => {
+  it("lista las solicitudes por programar con todos los botones iguales", async () => {
     simularApi({
       "GET /api/programacion/solicitudes": {
         status: 200,
@@ -191,9 +191,10 @@ describe("Programar cita de estudios (05b)", () => {
       "Química sanguínea, Ultrasonido abdominal",
     );
     expect(primera).toHaveTextContent("Urgente");
+    // Revisión del 03/12: el primero morado y los demás blancos confundía.
     expect(
       within(primera).getByRole("link", { name: "Programar" }),
-    ).toHaveClass("boton--primario");
+    ).toHaveClass("boton--secundario");
     expect(
       within(screen.getByRole("row", { name: /Juan Ramos/ })).getByRole(
         "link",

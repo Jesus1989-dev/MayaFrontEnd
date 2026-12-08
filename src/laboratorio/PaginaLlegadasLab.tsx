@@ -1,4 +1,9 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
+import { diaSiguiente, hoyIso } from '../agenda/api'
+import { formatearFecha } from '../pacientes/curp'
+import { useHorarios } from '../programacion/api'
+import { LUGAR_LABORATORIO } from '../programacion/apiV1'
+import { esMayaMain } from '../shared/api/backend'
 import { ApiError } from '../shared/api/cliente'
 import { EstadoError } from '../shared/errores/EstadoError'
 import { medicoCorto, nombreAbreviado, normalizarBusqueda } from '../shared/texto'
@@ -13,6 +18,72 @@ function coincide(f: FilaLlegada, texto: string) {
   return [f.curp, f.identificador, f.rfc ?? '', f.paciente, f.expediente].some((v) => normalizarBusqueda(v).includes(q))
 }
 
+/**
+ * Reprogramar a quien no se presentó: la recepción elige el día y la hora de la toma (06/12; antes quedaba siempre para
+ * mañana a las 07:00). Los horarios son los de la toma de muestra, sin los que ya pasaron.
+ */
+function FormularioReprogramar({
+  fila,
+  alTerminar,
+  alCancelar,
+}: {
+  fila: FilaLlegada
+  alTerminar: (mensaje: string) => void
+  alCancelar: () => void
+}) {
+  const hoy = hoyIso()
+  const [fecha, setFecha] = useState(diaSiguiente(hoy))
+  const [hora, setHora] = useState('')
+  const horarios = useHorarios('LABORATORIO', fecha, { lugar: esMayaMain() ? LUGAR_LABORATORIO : 'Módulo 1' })
+  const libres = (horarios.data?.horarios ?? []).filter((h) => !h.ocupado && !h.pasado)
+  const accion = useAccionLlegada()
+  const confirmar = () =>
+    accion.mutate(
+      { accion: 'reprogramar', ordenes: fila.ordenes, fecha, hora },
+      {
+        onSuccess: () => {
+          const dia = fecha === diaSiguiente(hoy) ? 'mañana' : fecha === hoy ? 'hoy' : `el ${formatearFecha(fecha)}`
+          alTerminar(`Los estudios de ${fila.paciente} quedaron para ${dia} a las ${hora}.`)
+        },
+      },
+    )
+  return (
+    <fieldset className="reprogramar" aria-label={`Reprogramar a ${fila.paciente}`}>
+      <div className="campo">
+        <label htmlFor={`dia-${fila.clave}`}>Nuevo día</label>
+        <input
+          id={`dia-${fila.clave}`}
+          type="date"
+          min={hoy}
+          value={fecha}
+          onChange={(e) => {
+            setFecha(e.target.value)
+            setHora('')
+          }}
+        />
+      </div>
+      <div className="campo">
+        <label htmlFor={`hora-${fila.clave}`}>Nuevo horario</label>
+        <select id={`hora-${fila.clave}`} value={hora} onChange={(e) => setHora(e.target.value)}>
+          <option value="">{horarios.isSuccess && libres.length === 0 ? 'Sin horarios libres' : 'Elige'}</option>
+          {libres.map((h) => (
+            <option key={h.hora} value={h.hora}>
+              {h.hora}
+            </option>
+          ))}
+        </select>
+      </div>
+      <button type="button" className="boton boton--primario" disabled={!hora || accion.isPending} onClick={confirmar}>
+        Confirmar
+      </button>
+      <button type="button" className="boton boton--secundario" onClick={alCancelar}>
+        Cancelar
+      </button>
+      {accion.error && <p className="campo__error">{accion.error.message}</p>}
+    </fieldset>
+  )
+}
+
 /** Recepción de laboratorio · Confirmar llegada del paciente (pantalla 10 de Figma). */
 export function PaginaLlegadasLab() {
   const llegadas = useLlegadasLaboratorio()
@@ -20,6 +91,7 @@ export function PaginaLlegadasLab() {
   const [texto, setTexto] = useState('')
   const [filtro, setFiltro] = useState('')
   const [mensaje, setMensaje] = useState<string | null>(null)
+  const [reprogramando, setReprogramando] = useState<string | null>(null)
 
   if (llegadas.isError) {
     return <EstadoError codigo={llegadas.error instanceof ApiError ? llegadas.error.codigo : 'ERROR_INTERNO'} />
@@ -28,7 +100,7 @@ export function PaginaLlegadasLab() {
   const filas = (llegadas.data?.filas ?? []).filter((f) => !filtro || coincide(f, filtro))
   // Como en el mockup: la primera fila por llegar va resaltada y con el botón principal.
   const siguiente = filas.find((f) => f.estado === 'POR_LLEGAR')?.clave
-  const ejecutar = (f: FilaLlegada, tipo: 'confirmar' | 'no-show' | 'reprogramar', texto: string) =>
+  const ejecutar = (f: FilaLlegada, tipo: 'confirmar' | 'no-show', texto: string) =>
     accion.mutate({ accion: tipo, ordenes: f.ordenes }, { onSuccess: () => setMensaje(texto) })
 
   return (
@@ -79,7 +151,8 @@ export function PaginaLlegadasLab() {
             </thead>
             <tbody>
               {filas.map((f) => (
-                <tr key={f.clave} className={f.clave === siguiente ? 'fila--destacada' : undefined}>
+                <Fragment key={f.clave}>
+                <tr className={f.clave === siguiente ? 'fila--destacada' : undefined}>
                   <td>{f.hora}</td>
                   <td>
                     <span className="tabla__principal">{nombreAbreviado(f.paciente)}</span>
@@ -117,18 +190,35 @@ export function PaginaLlegadasLab() {
                         </button>
                       </>
                     )}
-                    {f.estado === 'NO_SE_PRESENTO' && (
+                    {f.estado === 'NO_SE_PRESENTO' && reprogramando !== f.clave && (
                       <button
                         type="button"
                         className="enlace"
-                        disabled={accion.isPending}
-                        onClick={() => ejecutar(f, 'reprogramar', `Los estudios de ${f.paciente} quedaron para mañana.`)}
+                        onClick={() => {
+                          setMensaje(null)
+                          setReprogramando(f.clave)
+                        }}
                       >
                         Reprogramar
                       </button>
                     )}
                   </td>
                 </tr>
+                {reprogramando === f.clave && (
+                  <tr>
+                    <td colSpan={6}>
+                      <FormularioReprogramar
+                        fila={f}
+                        alTerminar={(texto) => {
+                          setReprogramando(null)
+                          setMensaje(texto)
+                        }}
+                        alCancelar={() => setReprogramando(null)}
+                      />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>

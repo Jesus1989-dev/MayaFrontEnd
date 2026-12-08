@@ -34,7 +34,7 @@ describe('PaginaCitasMedico (médico · mis citas de hoy)', () => {
     simularApi({ 'GET /api/citas/hoy': { status: 200, cuerpo: CITAS } })
     mostrar()
 
-    expect(await screen.findByText('Citas de hoy · 2 listos para consulta')).toBeInTheDocument()
+    expect(await screen.findByText('Fichas de hoy · 2 listos para consulta')).toBeInTheDocument()
     expect(within(fila('María Fernanda')).getByRole('button', { name: 'Iniciar consulta' })).toBeInTheDocument()
     expect(within(fila('Lucía Herrera')).getByRole('button', { name: 'Iniciar consulta' })).toBeInTheDocument()
     expect(fila('Lucía Herrera')).toHaveTextContent('Sin somatometría')

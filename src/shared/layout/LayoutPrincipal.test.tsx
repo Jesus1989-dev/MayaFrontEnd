@@ -66,7 +66,7 @@ describe('LayoutPrincipal', () => {
 
   it('el laboratorista ve su flujo de trabajo', () => {
     mostrarCon('LABORATORISTA', 'QFB Sofía Núñez')
-    expect(opcionesDelMenu()).toEqual(['Agenda de hoy', 'Lista de trabajo', 'Muestra en proceso', 'Por validar'])
+    expect(opcionesDelMenu()).toEqual(['Agenda', 'Lista de trabajo', 'Muestra en proceso', 'Por validar'])
   })
 
   it('muestra la tarjeta del usuario con su rol e institución', () => {

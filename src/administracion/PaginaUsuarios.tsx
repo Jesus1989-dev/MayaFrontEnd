@@ -8,14 +8,18 @@ import type { Rol } from '../shared/layout/menus'
 import {
   PERFILES,
   fechaCorta,
+  textoModalidades,
   ultimoAcceso,
   useCambiarRol,
   useCrearUsuario,
   useDesbloquear,
   useReenviarEnlace,
   useUsuarios,
+  type Modalidad,
   type UsuarioPersonal,
 } from './api'
+import { CasillasModalidades } from './CasillasModalidades'
+import { esMayaMain } from '../shared/api/backend'
 import '../enfermeria/enfermeria.css'
 import './administracion.css'
 
@@ -52,7 +56,7 @@ export function PaginaUsuarios({ soloLectura = false }: { soloLectura?: boolean 
   const desbloquear = useDesbloquear()
   const reenviar = useReenviarEnlace()
   const cambiarRol = useCambiarRol()
-  const [editando, setEditando] = useState<{ id: number; rol: Rol } | null>(null)
+  const [editando, setEditando] = useState<{ id: number; rol: Rol; modalidades: Modalidad[] } | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
 
   if (usuarios.isError) {
@@ -112,7 +116,7 @@ export function PaginaUsuarios({ soloLectura = false }: { soloLectura?: boolean 
                           <select
                             aria-label={`Rol de ${u.nombre}`}
                             value={editando.rol}
-                            onChange={(e) => setEditando({ id: u.id, rol: e.target.value as Rol })}
+                            onChange={(e) => setEditando({ ...editando, rol: e.target.value as Rol })}
                           >
                             {PERFILES.map((p) => (
                               <option key={p.rol} value={p.rol}>
@@ -122,6 +126,16 @@ export function PaginaUsuarios({ soloLectura = false }: { soloLectura?: boolean 
                           </select>
                         ) : (
                           u.rolEtiqueta
+                        )}
+                        {editando?.id === u.id && editando.rol === 'ESPECIALISTA_IMAGEN' && esMayaMain() && (
+                          <CasillasModalidades
+                            compacta
+                            valor={editando.modalidades}
+                            alCambiar={(m) => setEditando({ ...editando, modalidades: m })}
+                          />
+                        )}
+                        {editando?.id !== u.id && u.rol === 'ESPECIALISTA_IMAGEN' && esMayaMain() && (
+                          <p className="tabla__secundario">{textoModalidades(u.modalidades)}</p>
                         )}
                       </td>
                       <td className="administracion__acceso">{ultimoAcceso(u)}</td>
@@ -140,7 +154,11 @@ export function PaginaUsuarios({ soloLectura = false }: { soloLectura?: boolean 
                                   cambiarRol.mutate(editando, {
                                     onSuccess: (r) => {
                                       setEditando(null)
-                                      setMensaje(`${r.nombre} ahora tiene el rol ${r.rolEtiqueta}.`)
+                                      setMensaje(
+                                        r.rol === 'ESPECIALISTA_IMAGEN' && esMayaMain()
+                                          ? `${r.nombre}: ${r.rolEtiqueta} · ${textoModalidades(r.modalidades)}.`
+                                          : `${r.nombre} ahora tiene el rol ${r.rolEtiqueta}.`,
+                                      )
                                     },
                                   })
                                 }
@@ -185,7 +203,7 @@ export function PaginaUsuarios({ soloLectura = false }: { soloLectura?: boolean 
                               type="button"
                               className="enlace"
                               aria-label={`Editar ${u.nombre}`}
-                              onClick={() => setEditando({ id: u.id, rol: u.rol })}
+                              onClick={() => setEditando({ id: u.id, rol: u.rol, modalidades: u.modalidades ?? [] })}
                             >
                               Editar
                             </button>

@@ -11,7 +11,7 @@ const VISTA: VistaPortal = {
   items: [
     { tipo: 'ESTUDIO', id: 1, titulo: 'Química sanguínea (6 elementos)', fecha: '2026-11-26T16:50:00Z', validado: true, visible: true },
     { tipo: 'ESTUDIO', id: 2, titulo: 'Biometría hemática completa', fecha: '2026-11-26T16:50:00Z', validado: false, visible: false },
-    { tipo: 'NOTA', id: 11, titulo: 'Nota de consulta SOAP', fecha: '2026-11-26T17:00:00Z', validado: true, visible: false },
+    { tipo: 'NOTA', id: 11, titulo: 'Nota de evolución', fecha: '2026-11-26T17:00:00Z', validado: true, visible: false },
   ],
 }
 
@@ -53,7 +53,7 @@ describe('PaginaVisibilidad (pantalla 11)', () => {
     mostrar()
     const u = userEvent.setup()
 
-    await u.click(await screen.findByRole('switch', { name: 'Mostrar Nota de consulta SOAP en el portal' }))
+    await u.click(await screen.findByRole('switch', { name: 'Mostrar Nota de evolución en el portal' }))
     expect(screen.getAllByText('Visible para el paciente · se puede descargar en PDF')).toHaveLength(2)
     await u.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 

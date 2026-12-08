@@ -60,3 +60,18 @@
 .portal__pie .nota__pie {
   margin-right: auto;
 }
+
+/* Paciente elegido en «Visibilidad en portal», en lugar de la búsqueda. */
+.portal__paciente {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.portal__paciente-foto {
+  flex: 0 0 auto;
+}
+
+.portal__paciente-datos {
+  flex: 1;
+}

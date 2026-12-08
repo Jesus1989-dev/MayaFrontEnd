@@ -66,57 +66,59 @@ export function PaginaBajas() {
         {usuarios.isPending ? (
           <p className="tarjeta__vacio">Cargando…</p>
         ) : (
-          <table className="tabla tabla--plana administracion__tabla">
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th>Rol</th>
-                <th>Estado</th>
-                <th>
-                  <span className="visualmente-oculto">Acciones</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {usuarios.data.map((u) => (
-                <tr key={u.id}>
-                  <td>
-                    <p className="tabla__principal">{u.nombre}</p>
-                    <p className="tabla__secundario">{u.correo}</p>
-                  </td>
-                  <td>{u.rolEtiqueta}</td>
-                  <td>
-                    <EstadoInsignia u={u} />
-                    {u.motivoBaja && <p className="tabla__secundario">{u.motivoBaja}</p>}
-                  </td>
-                  <td className="tabla__acciones">
-                    {u.usuario === sesion.data?.usuario ? (
-                      <span className="tabla__secundario">Tu cuenta</span>
-                    ) : u.estado === 'BAJA' || u.estado === 'BAJA_PROGRAMADA' ? (
-                      <button
-                        type="button"
-                        className="enlace"
-                        aria-label={`Reactivar a ${u.nombre}`}
-                        disabled={reactivar.isPending}
-                        onClick={() => reactivar.mutate(u.id, { onSuccess: (r) => setMensaje(`${r.nombre} vuelve a tener acceso.`) })}
-                      >
-                        {u.estado === 'BAJA' ? 'Reactivar' : 'Cancelar baja'}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="boton boton--secundario"
-                        aria-label={`Dar de baja a ${u.nombre}`}
-                        onClick={() => setBaja(u)}
-                      >
-                        Dar de baja
-                      </button>
-                    )}
-                  </td>
+          <div className="administracion__tabla-scroll">
+            <table className="tabla tabla--plana administracion__tabla administracion__tabla--bajas">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>
+                    <span className="visualmente-oculto">Acciones</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {usuarios.data.map((u) => (
+                  <tr key={u.id}>
+                    <td>
+                      <p className="tabla__principal">{u.nombre}</p>
+                      <p className="tabla__secundario">{u.correo}</p>
+                    </td>
+                    <td>{u.rolEtiqueta}</td>
+                    <td>
+                      <EstadoInsignia u={u} />
+                      {u.motivoBaja && <p className="tabla__secundario">{u.motivoBaja}</p>}
+                    </td>
+                    <td className="tabla__acciones">
+                      {u.usuario === sesion.data?.usuario ? (
+                        <span className="tabla__secundario">Tu cuenta</span>
+                      ) : u.estado === 'BAJA' || u.estado === 'BAJA_PROGRAMADA' ? (
+                        <button
+                          type="button"
+                          className="enlace"
+                          aria-label={`Reactivar a ${u.nombre}`}
+                          disabled={reactivar.isPending}
+                          onClick={() => reactivar.mutate(u.id, { onSuccess: (r) => setMensaje(`${r.nombre} vuelve a tener acceso.`) })}
+                        >
+                          {u.estado === 'BAJA' ? 'Reactivar' : 'Cancelar baja'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="boton boton--secundario"
+                          aria-label={`Dar de baja a ${u.nombre}`}
+                          onClick={() => setBaja(u)}
+                        >
+                          Dar de baja
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 

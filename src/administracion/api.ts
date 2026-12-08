@@ -26,14 +26,26 @@ export interface UsuarioPersonal {
   fechaBaja: string | null
   motivoBaja: string | null
   vigenciaHasta: string | null
+  /** Especialista de imagenología: modalidades que ve e interpreta (US, DX, CT); vacío, todas (solo maya-main). */
+  modalidades?: Modalidad[]
 }
+
+export type Modalidad = 'US' | 'DX' | 'CT'
+export const MODALIDADES: { valor: Modalidad; etiqueta: string }[] = [
+  { valor: 'US', etiqueta: 'Ultrasonido' },
+  { valor: 'DX', etiqueta: 'Rayos X' },
+  { valor: 'CT', etiqueta: 'Tomografía' },
+]
+/** «Ultrasonido · Rayos X»; sin modalidades, «Todas las modalidades». */
+export const textoModalidades = (m: Modalidad[] | undefined) =>
+  m && m.length > 0 ? MODALIDADES.filter((x) => m.includes(x.valor)).map((x) => x.etiqueta).join(' · ') : 'Todas las modalidades'
 
 /** Perfiles del alta (pantalla 16), en el orden del mockup. */
 export const PERFILES: { rol: Rol; etiqueta: string }[] = [
   { rol: 'MEDICO', etiqueta: 'Médico' },
   { rol: 'RECEPCION', etiqueta: 'Recepción' },
   { rol: 'RECEPCION_LABORATORIO', etiqueta: 'Recepción de laboratorio' },
-  { rol: 'RECEPCION_GABINETE', etiqueta: 'Recepción de gabinete' },
+  { rol: 'RECEPCION_GABINETE', etiqueta: 'Recepción de imagenología' },
   { rol: 'LABORATORISTA', etiqueta: 'Laboratorista' },
   { rol: 'ESPECIALISTA_IMAGEN', etiqueta: 'Radiólogo' },
   { rol: 'ENFERMERIA', etiqueta: 'Enfermería' },
@@ -60,6 +72,7 @@ export interface Alta {
   agendas?: string
   vigenciaHasta?: string
   fechaAlta?: string
+  modalidades?: Modalidad[]
 }
 
 export interface Impacto {
@@ -92,8 +105,8 @@ function useAccion<V>(fn: (v: V) => Promise<UsuarioPersonal>) {
 export const useCrearUsuario = () => useAccion((alta: Alta) => (esMayaMain() ? v1.crear(alta) : api.post<UsuarioPersonal>('/api/admin/usuarios', alta)))
 
 export const useCambiarRol = () =>
-  useAccion(({ id, rol }: { id: number; rol: Rol }) =>
-    esMayaMain() ? v1.cambiarRol(id, rol) : api.put<UsuarioPersonal>(`/api/admin/usuarios/${id}/rol`, { rol }),
+  useAccion(({ id, rol, modalidades }: { id: number; rol: Rol; modalidades?: Modalidad[] }) =>
+    esMayaMain() ? v1.cambiarRol(id, rol, modalidades) : api.put<UsuarioPersonal>(`/api/admin/usuarios/${id}/rol`, { rol }),
   )
 
 export const useDesbloquear = () =>

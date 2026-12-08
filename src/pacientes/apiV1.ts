@@ -166,6 +166,11 @@ export async function buscar(q: string): Promise<PacienteResumen[]> {
   return (pagina.contenido ?? []).map(deResumen)
 }
 
+/** Corrige las alergias de un paciente ya registrado (PUT /pacientes/{id}/alergias). */
+export async function cambiarAlergias(id: number, alergias: string): Promise<PacienteResumen> {
+  return dePaciente(await api.put<PacienteV1>(`/api/v1/pacientes/${id}/alergias`, { alergias }))
+}
+
 export async function obtener(id: number): Promise<PacienteResumen> {
   return dePaciente(await api.get<PacienteV1>(`/api/v1/pacientes/${id}`))
 }
@@ -207,4 +212,140 @@ function adaptarError(e: unknown, curp: string): unknown {
     : e.datos
   const errores = e.errores.map((c) => ({ ...c, campo: campoDelFormulario(c.campo) }))
   return new ApiError(e.status, e.codigo, e.message, errores, datos)
+}
+
+/** Datos del registro que el médico o la recepción pueden corregir (PUT /pacientes/{id}/datos-generales). */
+export interface DatosGenerales {
+  estadoCivil: string
+  ocupacion: string
+  correo: string
+  telefono: string
+  domicilio: {
+    calle: string
+    numeroExterior: string
+    numeroInterior: string
+    codigoPostal: string
+    colonia: string
+    municipioAlcaldia: string
+    localidad: string
+    /** Clave INEGI de la entidad («09»). */
+    entidadResidencia: string
+  }
+  contactoEmergencia: { nombre: string; parentesco: string; telefono: string } | null
+}
+
+/** Ficha de identificación de la historia clínica (NOM-004), heredada del registro del paciente (pedido de Angie, 07/12). */
+export interface FichaIdentificacion {
+  nombreCompleto: string
+  edad: number | null
+  sexo: string
+  curp: string
+  fechaNacimiento: string
+  estadoCivil: string | null
+  ocupacion: string | null
+  lugarOrigen: string
+  domicilio: string | null
+  telefono: string | null
+  correo: string
+  contactoEmergencia: string | null
+  tutores: { nombre: string; parentesco: string; telefono: string }[]
+  /** Los mismos datos, sin formato, para corregirlos. */
+  editables: DatosGenerales
+  menor: boolean
+}
+
+export const ESTADOS_CIVILES: Record<string, string> = {
+  SOLTERO: 'Soltero(a)',
+  CASADO: 'Casado(a)',
+  UNION_LIBRE: 'Unión libre',
+  SEPARADO: 'Separado(a)',
+  DIVORCIADO: 'Divorciado(a)',
+  VIUDO: 'Viudo(a)',
+}
+
+/** Entidades federativas del catálogo (clave INEGI y nombre). */
+export async function entidadesFederativas(): Promise<{ clave: string; nombre: string }[]> {
+  return catalogoEntidades()
+}
+
+function deFicha(p: PacienteV1, entidades: EntidadV1[]): FichaIdentificacion {
+  const nombreEntidad = (clave: string | null | undefined) =>
+    clave ? (entidades.find((e) => e.clave === clave)?.nombre ?? clave) : ''
+  const d = p.domicilio
+  const domicilio = d
+    ? [
+        `${d.calle} ${d.numeroExterior}${d.numeroInterior ? ` int. ${d.numeroInterior}` : ''}`,
+        `col. ${d.colonia}`,
+        `C.P. ${d.codigoPostal}`,
+        d.localidad,
+        d.municipioAlcaldia,
+        nombreEntidad(d.entidadResidencia),
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : null
+  const c = p.contactoEmergencia
+  const edadPaciente = p.edad ?? edad(p.fechaNacimiento)
+  return {
+    nombreCompleto: p.nombreCompleto,
+    edad: edadPaciente,
+    sexo: p.sexo,
+    curp: p.curp,
+    fechaNacimiento: p.fechaNacimiento,
+    estadoCivil: p.estadoCivil ? (ESTADOS_CIVILES[p.estadoCivil] ?? p.estadoCivil) : null,
+    ocupacion: p.ocupacion ?? null,
+    lugarOrigen: nombreEntidad(p.entidadNacimiento),
+    domicilio,
+    telefono: p.telefono ?? null,
+    correo: p.correo,
+    contactoEmergencia: c ? `${c.nombre} (${c.parentesco}) · ${c.telefono}` : null,
+    tutores: (p.tutores ?? []).map((t) => ({ nombre: t.nombreCompleto, parentesco: t.parentesco, telefono: t.telefono })),
+    editables: {
+      estadoCivil: p.estadoCivil ?? '',
+      ocupacion: p.ocupacion ?? '',
+      correo: p.correo,
+      telefono: p.telefono ?? '',
+      domicilio: {
+        calle: d?.calle ?? '',
+        numeroExterior: d?.numeroExterior ?? '',
+        numeroInterior: d?.numeroInterior ?? '',
+        codigoPostal: d?.codigoPostal ?? '',
+        colonia: d?.colonia ?? '',
+        municipioAlcaldia: d?.municipioAlcaldia ?? '',
+        localidad: d?.localidad ?? '',
+        entidadResidencia: d?.entidadResidencia ?? '',
+      },
+      contactoEmergencia: c ? { nombre: c.nombre, parentesco: c.parentesco, telefono: c.telefono } : null,
+    },
+    menor: edadPaciente < 18,
+  }
+}
+
+export async function fichaIdentificacion(id: number): Promise<FichaIdentificacion> {
+  const [p, entidades] = await Promise.all([api.get<PacienteV1>(`/api/v1/pacientes/${id}`), catalogoEntidades()])
+  return deFicha(p, entidades)
+}
+
+/** Corrige los datos generales heredados (plan de Angie, 07/12). Devuelve la ficha ya corregida. */
+export async function corregirDatosGenerales(id: number, datos: DatosGenerales): Promise<FichaIdentificacion> {
+  const texto = (t: string) => (t.trim() ? t.trim() : null)
+  const d = datos.domicilio
+  const p = await api.put<PacienteV1>(`/api/v1/pacientes/${id}/datos-generales`, {
+    estadoCivil: datos.estadoCivil,
+    ocupacion: texto(datos.ocupacion),
+    correo: datos.correo.trim(),
+    telefono: texto(datos.telefono),
+    domicilio: {
+      calle: d.calle.trim(),
+      numeroExterior: d.numeroExterior.trim(),
+      numeroInterior: texto(d.numeroInterior),
+      codigoPostal: d.codigoPostal.trim(),
+      colonia: d.colonia.trim(),
+      municipioAlcaldia: d.municipioAlcaldia.trim(),
+      localidad: texto(d.localidad),
+      entidadResidencia: d.entidadResidencia,
+    },
+    contactoEmergencia: datos.contactoEmergencia,
+  })
+  return deFicha(p, await catalogoEntidades())
 }

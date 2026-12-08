@@ -59,7 +59,7 @@ describe('PaginaCitasHoy (enfermería · confirmar llegada)', () => {
     simularApi({ 'GET /api/citas/hoy': { status: 200, cuerpo: CITAS } })
     mostrar()
 
-    expect(await screen.findByText('Citas de hoy · 2 pendientes de llegada')).toBeInTheDocument()
+    expect(await screen.findByText('Fichas de hoy · 2 pendientes de llegada')).toBeInTheDocument()
     expect(fila('José Ramírez Ortiz')).toHaveTextContent('Por llegar')
     expect(fila('Lucía Herrera Gómez')).toHaveTextContent('Llegó')
     expect(fila('Pedro Castillo Mora')).toHaveTextContent('No se presentó')
@@ -70,15 +70,27 @@ describe('PaginaCitasHoy (enfermería · confirmar llegada)', () => {
     simularApi({ 'GET /api/citas/hoy': { status: 200, cuerpo: CITAS } })
     mostrar()
     const u = userEvent.setup()
-    await screen.findByText('Citas de hoy · 2 pendientes de llegada')
+    await screen.findByText('Fichas de hoy · 2 pendientes de llegada')
 
-    await u.type(screen.getByLabelText('Buscar por CURP, nombre o expediente'), 'lucia')
+    const campo = screen.getByLabelText('Buscar por CURP, nombre o expediente')
+    const todas = screen.getAllByRole('row').length
+    await u.type(campo, 'lucia')
+    // Filtra al pulsar «Buscar».
+    expect(screen.getAllByRole('row')).toHaveLength(todas)
+    await u.click(screen.getByRole('button', { name: 'Buscar' }))
     expect(screen.getAllByRole('row')).toHaveLength(2) // encabezado + Lucía
 
-    await u.clear(screen.getByLabelText('Buscar por CURP, nombre o expediente'))
-    await u.type(screen.getByLabelText('Buscar por CURP, nombre o expediente'), 'rusm880314')
+    await u.clear(campo)
+    await u.type(campo, 'rusm880314{Enter}')
     expect(fila('María Fernanda Ruiz Salgado')).toBeInTheDocument()
     expect(screen.getAllByRole('row')).toHaveLength(2)
+
+    await u.clear(campo)
+    await u.type(campo, 'nadie{Enter}')
+    expect(screen.getByText('Ninguna cita de hoy coincide con «nadie».')).toBeInTheDocument()
+
+    await u.click(screen.getByRole('button', { name: 'Limpiar' }))
+    expect(screen.getAllByRole('row')).toHaveLength(todas)
   })
 
   it('confirmar la llegada actualiza la fila y ofrece tomar la somatometría', async () => {

@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '../shared/api/cliente'
 import { EstadoError } from '../shared/errores/EstadoError'
 import {
+  urlIcs,
+  urlIcsEstudio,
   urlPdf,
   useExpediente,
   useInicio,
@@ -11,7 +13,8 @@ import {
   type ProximaCita,
   type ResultadoPortal,
 } from './api'
-import { fechaCita, fechaCorta } from './calendario'
+import { eventoDeCita, eventoDeEstudio, fechaCita, fechaCorta } from './calendario'
+import { esMayaMain } from '../shared/api/backend'
 import { HojaCalendario } from './HojaCalendario'
 import { abrirPdf } from './nativo'
 import { IconoCampana } from '../shared/iconos/IconoCampana'
@@ -66,21 +69,51 @@ function TarjetaCita({ cita, deQuien }: { cita: ProximaCita; deQuien: string | n
         </Link>
       </div>
       {/* Sin "Confirmar asistencia": producto lo quitó también de esta tarjeta (03/12). */}
-      {calendario && <HojaCalendario cita={cita} alCerrar={() => setCalendario(false)} />}
+      {calendario && (
+        <HojaCalendario
+          evento={eventoDeCita(cita)}
+          urlIcs={urlIcs(cita.citaId, cita.pacienteId)}
+          archivo={`cita-${cita.citaId}.ics`}
+          alCerrar={() => setCalendario(false)}
+        />
+      )}
     </section>
   )
 }
 
+/** Un estudio programado que todavía no llega su hora se puede agregar al calendario (solo maya-main). */
+function porVenir(r: ResultadoPortal, ahora: number): r is ResultadoPortal & { programadoPara: string } {
+  return esMayaMain() && r.estado === 'EN_PROCESO' && !!r.programadoPara && new Date(r.programadoPara).getTime() > ahora
+}
+
 function TarjetaResultado({ r, pacienteId, alFallar }: { r: ResultadoPortal; pacienteId: number; alFallar: () => void }) {
   const [abriendo, setAbriendo] = useState(false)
+  const [calendario, setCalendario] = useState(false)
+  const [ahora] = useState(() => Date.now())
   if (r.estado === 'EN_PROCESO') {
     return (
       <article className="portal-tarjeta portal-tarjeta--pendiente" aria-label={r.estudio}>
         <div className="resultado-portal__cabecera">
           <h3>{r.estudio}</h3>
-          <span className="estado estado--proceso">En proceso</span>
+          <span className="estado estado--proceso">{porVenir(r, ahora) ? 'Programado' : 'En proceso'}</span>
         </div>
         <p className="portal__subtitulo">{r.resumen}</p>
+        {porVenir(r, ahora) && (
+          <>
+            <button type="button" className="boton boton--contorno portal__boton" onClick={() => setCalendario(true)}>
+              Agregar al calendario
+            </button>
+            {calendario && (
+              <HojaCalendario
+                evento={eventoDeEstudio(r)}
+                urlIcs={urlIcsEstudio(pacienteId, r.tipo, r.ordenId)}
+                archivo={`estudio-${r.tipo.toLowerCase()}-${r.ordenId}.ics`}
+                esEstudio
+                alCerrar={() => setCalendario(false)}
+              />
+            )}
+          </>
+        )}
       </article>
     )
   }
@@ -134,7 +167,12 @@ function Expediente({ e }: { e: ExpedientePortal }) {
       )}
       {e.portalActivo && e.resultados.length === 0 && <p className="portal__subtitulo">Aún no hay estudios.</p>}
       {e.resultados.map((r) => (
-        <TarjetaResultado key={r.ordenId} r={r} pacienteId={e.paciente.pacienteId} alFallar={() => setFalloPdf(true)} />
+        <TarjetaResultado
+          key={`${r.tipo}-${r.ordenId}`}
+          r={r}
+          pacienteId={e.paciente.pacienteId}
+          alFallar={() => setFalloPdf(true)}
+        />
       ))}
       {falloPdf && (
         <div className="portal__alerta" role="alert">

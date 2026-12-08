@@ -1,7 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { usePaciente } from '../agenda/api'
+import { useSesion } from '../auth/sesion'
 import { fechaHora } from '../laboratorio/api'
 import { BuscadorPacientes } from '../pacientes/BuscadorPacientes'
+import { SEXOS } from '../pacientes/api'
+import { FotoPaciente } from '../shared/paciente/FotoPaciente'
 import { ApiError } from '../shared/api/cliente'
 import { EstadoError } from '../shared/errores/EstadoError'
 import { Interruptor } from '../shared/formulario/Interruptor'
@@ -81,6 +85,8 @@ function Estudios({ pacienteId, vista }: { pacienteId: number; vista: VistaPorta
 
 function PortalDePaciente({ pacienteId }: { pacienteId: number }) {
   const portal = usePortalPaciente(pacienteId)
+  // maya-main no manda el nombre de la institución en la configuración del portal: se toma de la sesión.
+  const sesion = useSesion()
   if (portal.isError) {
     return <EstadoError codigo={portal.error instanceof ApiError ? portal.error.codigo : 'ERROR_INTERNO'} />
   }
@@ -90,7 +96,7 @@ function PortalDePaciente({ pacienteId }: { pacienteId: number }) {
     <>
       <section className="tarjeta portal__general">
         <div>
-          <p className="tabla__principal">Portal del paciente en {v.institucion}</p>
+          <p className="tabla__principal">Portal del paciente en {v.institucion || sesion.data?.institucion || 'la institución'}</p>
           <p className="tabla__secundario">
             {v.portalActivo ? 'Activo' : 'Inactivo'}. El administrador puede mostrarlo u ocultarlo para toda la institución.
           </p>
@@ -102,20 +108,63 @@ function PortalDePaciente({ pacienteId }: { pacienteId: number }) {
   )
 }
 
-/** Médico · Qué estudios puede consultar el paciente en el portal (pantalla 11). */
+/** El paciente elegido, en lugar de la búsqueda, con «Cambiar paciente». */
+function PacienteElegido({ pacienteId, alCambiar }: { pacienteId: number; alCambiar: () => void }) {
+  const paciente = usePaciente(pacienteId)
+  const p = paciente.data
+  return (
+    <section className="tarjeta portal__paciente" aria-label="Paciente elegido">
+      {p ? (
+        <>
+          <div className="portal__paciente-foto">
+            <FotoPaciente archivoId={p.fotoArchivoId ?? null} nombre={p.nombreCompleto} />
+          </div>
+          <div className="portal__paciente-datos">
+            <p className="tabla__principal">{p.nombreCompleto}</p>
+            <p className="tabla__secundario">
+              Exp. {p.numeroExpediente} · {SEXOS[p.sexo]} · {p.edad} años · CURP {p.curp}
+            </p>
+          </div>
+        </>
+      ) : (
+        <p className="cargando">Cargando paciente…</p>
+      )}
+      <button type="button" className="boton boton--secundario" onClick={alCambiar}>
+        Cambiar paciente
+      </button>
+    </section>
+  )
+}
+
+/**
+ * Médico · Qué estudios puede consultar el paciente en el portal (pantalla 11). Al elegir al paciente la búsqueda se
+ * oculta y sus estudios quedan a la vista (antes salían debajo de la lista de resultados, fuera de la pantalla).
+ */
 export function PaginaVisibilidad() {
   const [parametros, setParametros] = useSearchParams()
   const pacienteId = Number(parametros.get('paciente')) || null
+
+  // Al elegir o cambiar de paciente, la página vuelve arriba para que se vea lo que cambió.
+  useEffect(() => {
+    window.scrollTo?.({ top: 0, behavior: 'smooth' })
+  }, [pacienteId])
+
   return (
     <div className="portal">
       <header className="encabezado">
         <p className="encabezado__ruta">Consulta de expediente</p>
         <h1>Qué estudios puede consultar el paciente</h1>
       </header>
-      <section className="tarjeta">
-        <BuscadorPacientes textoAccion="Ver estudios" alSeleccionar={(p) => setParametros({ paciente: String(p.id) })} />
-      </section>
-      {pacienteId !== null && <PortalDePaciente key={pacienteId} pacienteId={pacienteId} />}
+      {pacienteId === null ? (
+        <section className="tarjeta">
+          <BuscadorPacientes textoAccion="Ver estudios" alSeleccionar={(p) => setParametros({ paciente: String(p.id) })} />
+        </section>
+      ) : (
+        <>
+          <PacienteElegido pacienteId={pacienteId} alCambiar={() => setParametros({})} />
+          <PortalDePaciente key={pacienteId} pacienteId={pacienteId} />
+        </>
+      )}
     </div>
   )
 }

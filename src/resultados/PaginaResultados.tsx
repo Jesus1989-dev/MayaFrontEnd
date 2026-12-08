@@ -1,8 +1,14 @@
 import { useEffect, useId, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
+import { Visor } from '../gabinete/Visor'
+import { seriesDeEjemplo, urlDeEjemplo } from '../gabinete/imagenesEjemplo'
+import { BuscadorPacientes } from '../pacientes/BuscadorPacientes'
+import { esMayaMain } from '../shared/api/backend'
 import { BuscadorDiagnostico } from '../consulta/BuscadorDiagnostico'
 import {
   textoDiagnostico,
+  textoDiagnosticoCompleto,
   useAgregarAdenda,
   useNotasDePaciente,
   useRegistrarDiagnosticoFinal,
@@ -34,6 +40,21 @@ import './resultados.css'
 const fecha = (iso: string) => fechaHora(iso).slice(0, 10)
 
 
+/**
+ * Imágenes del estudio de imagenología en el informe (Angie, 08/12: «no muestra las imágenes»). Mientras la adquisición
+ * es simulada son las de ejemplo de su modalidad; con el PACS serán las del equipo.
+ */
+function ImagenesDelEstudio({ e }: { e: EstudioResultado }) {
+  const series = useQuery({ queryKey: ['imagenes-ejemplo', e.modalidad], queryFn: () => seriesDeEjemplo(e.modalidad!), staleTime: Infinity })
+  if (!series.data || series.data.length === 0) return null
+  return (
+    <section className="resultado__imagenes" aria-label={`Imágenes de ${e.estudio}`}>
+      <Visor orden={e.ordenId} series={series.data} rotulo={e.estudio} fuente={urlDeEjemplo(e.modalidad!)} />
+      <p className="tabla__secundario">Imágenes de ejemplo, no diagnósticas: cuando se conecte el PACS se verán las del equipo.</p>
+    </section>
+  )
+}
+
 function TarjetaEstudio({ e }: { e: EstudioResultado }) {
   const [completo, setCompleto] = useState(false)
   const anormal = e.resultados.some((r) => r.estado !== 'NORMAL')
@@ -54,8 +75,13 @@ function TarjetaEstudio({ e }: { e: EstudioResultado }) {
       {e.resultados.length > 0 && (
         <p className={anormal ? 'resultado__resumen resultado__resumen--fuera' : 'resultado__resumen'}>{resumenValores(e.resultados)}</p>
       )}
-      {e.conclusion && <p className="resultado__resumen">Conclusión: {e.conclusion}</p>}
+      {e.conclusion && <p className="resultado__resumen">Interpretación: {e.conclusion}</p>}
       {e.observaciones && <p>Evento: {e.observaciones}</p>}
+      {e.motivoNoRealizado && (
+        <p className="resultado__no-realizado">
+          {e.motivoNoRealizado}. Regresó a ti: si aún lo necesitas, haz una nueva solicitud desde la consulta.
+        </p>
+      )}
       {e.validado && (e.resultados.length > 0 || e.interpretacion || e.hallazgos) && (
         <button type="button" className="enlace" aria-expanded={completo} onClick={() => setCompleto((v) => !v)}>
           {e.tipo === 'IMAGEN'
@@ -72,6 +98,7 @@ function TarjetaEstudio({ e }: { e: EstudioResultado }) {
           {e.resultados.length > 0 && <TablaResultados resultados={e.resultados} />}
           {e.interpretacion && <p>Interpretación del laboratorio: {e.interpretacion}</p>}
           {e.hallazgos && <p>Hallazgos: {e.hallazgos}</p>}
+          {e.tipo === 'IMAGEN' && e.modalidad && esMayaMain() && <ImagenesDelEstudio e={e} />}
         </div>
       )}
     </article>
@@ -92,7 +119,7 @@ function DiagnosticoFinalV1({ nota }: { nota: VistaNota }) {
       <section className="tarjeta resultados__final" aria-label="Diagnóstico final">
         <h3 className="seccion__titulo">Diagnóstico final</h3>
         <p className="tabla__secundario">
-          {textoDiagnostico(nota.diagnosticoFinal)}
+          {textoDiagnosticoCompleto(nota.diagnosticoFinal)}
           {nota.diagnosticoFinalRegistrado &&
             ` — ${nota.diagnosticoFinalRegistrado.medico}, ${fechaHora(nota.diagnosticoFinalRegistrado.fecha)}`}
         </p>
@@ -238,7 +265,7 @@ function ResultadosPaciente({ pacienteId }: { pacienteId: number }) {
     <div className="resultados">
       <header className="encabezado">
         <p className="encabezado__ruta">
-          <Link to="/medico/expediente">Expediente {paciente.numeroExpediente}</Link> › Resultados
+          <Link to={`/medico/expediente?paciente=${pacienteId}`}>Expediente {paciente.numeroExpediente}</Link> › Resultados
         </p>
         <h1>{nombreAbreviado(paciente.nombreCompleto)} · Resultados</h1>
       </header>
@@ -257,6 +284,7 @@ function ResultadosPaciente({ pacienteId }: { pacienteId: number }) {
 
 function BandejaAvisos() {
   const avisos = useAvisos()
+  const navegar = useNavigate()
   const porPaciente = new Map<number, { paciente: string; expediente: string; textos: string[] }>()
   for (const a of avisos.data ?? []) {
     const g = porPaciente.get(a.pacienteId) ?? { paciente: a.paciente, expediente: a.expediente, textos: [] }
@@ -270,6 +298,9 @@ function BandejaAvisos() {
         <h1>Resultados nuevos</h1>
         <p className="encabezado__subtitulo">Resultados validados por el laboratorio e informes de imagen de los estudios que solicitaste.</p>
       </header>
+      <section className="tarjeta" aria-label="Buscar resultados de un paciente">
+        <BuscadorPacientes textoAccion="Ver resultados" alSeleccionar={(p) => navegar(`/medico/resultados?paciente=${p.id}`)} />
+      </section>
       <section className="tarjeta tarjeta--tabla" aria-label="Resultados nuevos">
         {avisos.isSuccess && porPaciente.size === 0 && (
           <p className="tarjeta__vacio">
@@ -279,7 +310,7 @@ function BandejaAvisos() {
         {porPaciente.size > 0 && (
           <table className="tabla tabla--plana">
             <tbody>
-              {[...porPaciente].map(([id, g], i) => (
+              {[...porPaciente].map(([id, g]) => (
                 <tr key={id}>
                   <td>
                     <span className="tabla__principal">{g.paciente}</span>
@@ -287,8 +318,11 @@ function BandejaAvisos() {
                   </td>
                   <td>{g.textos.join(' · ')}</td>
                   <td className="tabla__acciones">
-                    <Link className={i === 0 ? 'boton boton--primario' : 'boton boton--secundario'} to={`/medico/resultados?paciente=${id}`}>
+                    <Link className="boton boton--secundario" to={`/medico/resultados?paciente=${id}`}>
                       Ver resultados
+                    </Link>
+                    <Link className="boton boton--secundario" to={`/medico/expediente?paciente=${id}`}>
+                      Consultar expediente
                     </Link>
                   </td>
                 </tr>

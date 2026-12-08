@@ -97,6 +97,20 @@ describe('PaginaSolicitud (pantalla 08 · solicitud de estudios)', () => {
     expect(screen.getByText('Indicación al paciente: ayuno de 8 horas.')).toBeInTheDocument()
   })
 
+  it('toma el diagnóstico presuntivo de la consulta aunque la nota no se haya guardado', async () => {
+    // El médico lo escribió en la consulta y pasó a la solicitud sin «Guardar borrador» (revisión del 07/12).
+    localStorage.setItem('maya:borrador:nota-6', JSON.stringify({ subjetivo: 'Sed', diagnosticoPresuntivo: E119 }))
+    try {
+      simularApi(base())
+      mostrar()
+
+      expect(await screen.findByText(/E11\.9 · Diabetes mellitus no insulinodependiente/)).toBeInTheDocument()
+      expect(screen.getByText(/Tomado de la consulta/)).toBeInTheDocument()
+    } finally {
+      localStorage.removeItem('maya:borrador:nota-6')
+    }
+  })
+
   it('usa el diagnóstico presuntivo de la nota y no envía sin él', async () => {
     const api = simularApi(base())
     mostrar()

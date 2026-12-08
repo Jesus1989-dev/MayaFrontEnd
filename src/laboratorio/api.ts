@@ -30,9 +30,9 @@ export const ESTADOS_ORDEN: Record<EstadoOrden, { texto: string; tono: string }>
 }
 
 export const ESTADOS_MUESTRA: Record<EstadoMuestra, { texto: string; tono: string }> = {
-  PENDIENTE: { texto: 'Pendiente', tono: 'aviso' },
-  TOMADA: { texto: 'Tomada', tono: 'exito' },
-  EN_PROCESO: { texto: 'En proceso', tono: 'acento' },
+  PENDIENTE: { texto: 'Por tomar muestra', tono: 'aviso' },
+  TOMADA: { texto: 'Muestra tomada', tono: 'exito' },
+  EN_PROCESO: { texto: 'Por validar', tono: 'acento' },
   VALIDADA: { texto: 'Validada', tono: 'neutro' },
 }
 
@@ -129,8 +129,19 @@ export function useLlegadasLaboratorio() {
 export function useAccionLlegada() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ accion, ordenes, fecha }: { accion: 'confirmar' | 'no-show' | 'reprogramar'; ordenes: number[]; fecha?: string }) =>
-      esMayaMain() ? v1.accionLlegada(accion, ordenes, fecha) : api.post<void>(`/api/laboratorio/llegadas/${accion}`, { ordenes, fecha }),
+    mutationFn: ({
+      accion,
+      ordenes,
+      fecha,
+      hora,
+    }: {
+      accion: 'confirmar' | 'no-show' | 'reprogramar'
+      ordenes: number[]
+      fecha?: string
+      hora?: string
+    }) =>
+      // El backend actual solo recibe el día (pone la hora él).
+      esMayaMain() ? v1.accionLlegada(accion, ordenes, fecha, hora) : api.post<void>(`/api/laboratorio/llegadas/${accion}`, { ordenes, fecha }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['laboratorio'] }),
   })
 }
@@ -236,10 +247,14 @@ export interface AgendaLaboratorio {
   filas: FilaAgendaLab[]
 }
 
-export function useAgendaLaboratorio() {
+/** Agenda del laboratorista de un día; sin fecha, la de hoy. */
+export function useAgendaLaboratorio(fecha = '') {
   return useQuery({
-    queryKey: ['laboratorio', 'agenda'],
-    queryFn: () => (esMayaMain() ? v1.agenda() : api.get<AgendaLaboratorio>('/api/laboratorio/agenda')),
+    queryKey: ['laboratorio', 'agenda', fecha],
+    queryFn: () =>
+      esMayaMain()
+        ? v1.agenda(fecha || undefined)
+        : api.get<AgendaLaboratorio>(`/api/laboratorio/agenda${fecha ? `?fecha=${fecha}` : ''}`),
   })
 }
 

@@ -71,7 +71,11 @@ export function useEnviarSolicitud(citaId: number) {
   return useMutation({
     mutationFn: (envio: SolicitudEnvio) =>
       esMayaMain() ? v1.enviar(citaId, envio) : api.post<VistaSolicitud>(`/api/consultas/cita/${citaId}/solicitudes`, envio),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: claveOpciones(citaId) }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: claveOpciones(citaId) })
+      // Los resultados del paciente cambian: un estudio «no realizado» que se volvió a pedir deja de mostrarse.
+      void queryClient.invalidateQueries({ queryKey: ['resultados'] })
+    },
   })
 }
 

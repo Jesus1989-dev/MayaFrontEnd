@@ -60,7 +60,7 @@ export function PaginaTrabajo({ vista }: { vista: Vista }) {
               </tr>
             </thead>
             <tbody>
-              {muestras.map((m, i) => (
+              {muestras.map((m) => (
                 <tr key={m.id}>
                   <td>
                     <span className="tabla__principal tabla__mono">{m.folio}</span>
@@ -78,7 +78,7 @@ export function PaginaTrabajo({ vista }: { vista: Vista }) {
                     <Insignia {...ESTADOS_MUESTRA[m.estado]} />
                   </td>
                   <td className="tabla__acciones">
-                    <Link className={i === 0 ? 'boton boton--primario' : 'boton boton--secundario'} to={`/laboratorio/muestra?id=${m.id}`}>
+                    <Link className="boton boton--secundario" to={`/laboratorio/muestra?id=${m.id}`}>
                       Abrir
                     </Link>
                   </td>

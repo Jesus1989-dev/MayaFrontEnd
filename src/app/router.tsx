@@ -14,14 +14,17 @@ import { PaginaConsulta } from '../consulta/PaginaConsulta'
 import { PaginaCitasHoy } from '../enfermeria/PaginaCitasHoy'
 import { PaginaSomatometria } from '../enfermeria/PaginaSomatometria'
 import { PaginaAgendaLab } from '../laboratorio/PaginaAgendaLab'
+import { PaginaEquiposLab } from '../laboratorio/PaginaEquiposLab'
 import { PaginaLlegadasLab } from '../laboratorio/PaginaLlegadasLab'
 import { PaginaMuestra } from '../laboratorio/PaginaMuestra'
 import { PaginaTrabajo } from '../laboratorio/PaginaTrabajo'
 import { PaginaBuscarPaciente } from '../pacientes/PaginaBuscarPaciente'
 import { PaginaRegistroPaciente } from '../pacientes/PaginaRegistroPaciente'
+import { PaginaConfiguracionLaboratorio } from '../laboratorio/PaginaConfiguracionLaboratorio'
 import { PaginaConfiguracionPortal } from '../portal/PaginaConfiguracionPortal'
 import { PaginaVisibilidad } from '../portal/PaginaVisibilidad'
 import { PaginaAgendaEspecialista } from '../gabinete/PaginaAgendaEspecialista'
+import { PaginaAverias } from '../gabinete/PaginaAverias'
 import { PaginaEstudioImagen } from '../gabinete/PaginaEstudioImagen'
 import { PaginaAgendaEstudios } from '../programacion/PaginaAgendaEstudios'
 import { PaginaProgramarEstudios } from '../programacion/PaginaProgramarEstudios'
@@ -60,13 +63,16 @@ export const router = createBrowserRouter([
       { path: 'laboratorio/trabajo', element: <PaginaTrabajo vista="trabajo" /> },
       { path: 'laboratorio/muestra', element: <PaginaMuestra /> },
       { path: 'laboratorio/validar', element: <PaginaTrabajo vista="validar" /> },
+      { path: 'laboratorio/equipos', element: <PaginaEquiposLab /> },
       { path: 'estudios/programar', element: <PaginaProgramarEstudios /> },
       { path: 'estudios/agenda', element: <PaginaAgendaEstudios /> },
       { path: 'gabinete/llegadas', element: <PaginaLlegadasGabinete /> },
       { path: 'gabinete/salas', element: <PaginaSalas /> },
       { path: 'imagen/agenda', element: <PaginaAgendaEspecialista /> },
+      { path: 'imagen/averias', element: <PaginaAverias /> },
       { path: 'imagen/estudio', element: <PaginaEstudioImagen />, handle: { pantallaCompleta: true } },
       { path: 'admin/portal', element: <PaginaConfiguracionPortal /> },
+      { path: 'admin/laboratorio', element: <PaginaConfiguracionLaboratorio /> },
       { path: 'admin/usuarios', element: <PaginaUsuarios /> },
       { path: 'admin/alta', element: <PaginaAltaPersonal /> },
       { path: 'admin/bajas', element: <PaginaBajas /> },

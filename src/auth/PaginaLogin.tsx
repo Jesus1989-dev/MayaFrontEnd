@@ -48,6 +48,7 @@ export function PaginaLogin() {
     register,
     handleSubmit,
     setValue,
+    clearErrors,
     formState: { errors },
   } = useForm<Formulario>({
     resolver: zodResolver(esquema),
@@ -57,8 +58,13 @@ export function PaginaLogin() {
   const lista = instituciones.data ?? []
   useEffect(() => {
     const datos = instituciones.data
-    if (datos?.length === 1) setValue('institucionId', String(datos[0].id))
-  }, [instituciones.data, setValue])
+    // Si la institución llega después del primer submit, se selecciona y se limpia el error para que el
+    // usuario no vea «Elige una institución» con el combo ya mostrando «Hospital General MAYA».
+    if (datos?.length === 1) {
+      setValue('institucionId', String(datos[0].id), { shouldValidate: true })
+      clearErrors('institucionId')
+    }
+  }, [instituciones.data, setValue, clearErrors])
 
   const enviar = handleSubmit((datos) =>
     iniciar.mutate(

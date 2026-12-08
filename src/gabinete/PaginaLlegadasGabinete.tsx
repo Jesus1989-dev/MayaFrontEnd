@@ -1,6 +1,8 @@
 import { Fragment, useState } from 'react'
+import { Link } from 'react-router'
 import { Insignia } from '../laboratorio/Insignia'
 import { ESTADOS_ORDEN } from '../laboratorio/api'
+import { esMayaMain } from '../shared/api/backend'
 import { ApiError } from '../shared/api/cliente'
 import { EstadoError } from '../shared/errores/EstadoError'
 import { normalizarBusqueda } from '../shared/texto'
@@ -49,7 +51,7 @@ export function PaginaLlegadasGabinete() {
     <div className="enfermeria">
       <header className="encabezado">
         <p className="encabezado__ruta">Imagenología › Recepción</p>
-        <h1>Confirmar llegada a gabinete</h1>
+        <h1>Confirmar llegada a imagenología</h1>
       </header>
       <form
         className="laboratorio__busqueda"
@@ -116,7 +118,7 @@ export function PaginaLlegadasGabinete() {
                               type="button"
                               className="boton boton--primario"
                               disabled={accion.isPending || !!duplicado}
-                              onClick={() => ejecutar(f, 'llegada', `${f.paciente} llegó al gabinete (sala ${f.sala ?? 'por asignar'}).`)}
+                              onClick={() => ejecutar(f, 'llegada', `${f.paciente} llegó a imagenología (sala ${f.sala ?? 'por asignar'}).`)}
                             >
                               Confirmar llegada
                             </button>
@@ -141,7 +143,13 @@ export function PaginaLlegadasGabinete() {
                             )}
                           </>
                         )}
-                        {f.estado === 'NO_SE_PRESENTO' && (
+                        {/* maya-main: la orden que no se presentó se reprograma en «Programar estudios» (fecha, hora y sala). */}
+                        {f.estado === 'NO_SE_PRESENTO' && esMayaMain() && (
+                          <Link className="enlace" to="/estudios/programar">
+                            Reprogramar
+                          </Link>
+                        )}
+                        {f.estado === 'NO_SE_PRESENTO' && !esMayaMain() && (
                           <button
                             type="button"
                             className="enlace"
@@ -158,9 +166,11 @@ export function PaginaLlegadasGabinete() {
                         <td colSpan={6}>
                           <div className="duplicado" role="group" aria-label={`Revisar posible duplicado de ${f.paciente}`}>
                             <p>
-                              <strong>Posible duplicado.</strong> {f.paciente} ya tiene {duplicado.estudio} ({duplicado.folio}) del{' '}
-                              {fechaCorta(duplicado.fecha)} · {ESTADOS_ORDEN[duplicado.estado].texto}. Confírmalo con el médico
-                              ({f.medico}) antes de hacer el estudio otra vez.
+                              <strong>Posible duplicado.</strong>{' '}
+                              {duplicado.folio && duplicado.fecha && duplicado.estado
+                                ? `${f.paciente} ya tiene ${duplicado.estudio} (${duplicado.folio}) del ${fechaCorta(duplicado.fecha)} · ${ESTADOS_ORDEN[duplicado.estado].texto}.`
+                                : `${f.paciente} ya tiene otra orden reciente de ${duplicado.estudio}.`}{' '}
+                              Confírmalo con el médico ({f.medico}) antes de hacer el estudio otra vez.
                             </p>
                             <div className="duplicado__acciones">
                               <button
@@ -176,7 +186,7 @@ export function PaginaLlegadasGabinete() {
                                 className="boton boton--primario"
                                 disabled={accion.isPending}
                                 onClick={() =>
-                                  ejecutar(f, 'llegada', `${f.paciente} llegó al gabinete. El duplicado quedó revisado.`, true)
+                                  ejecutar(f, 'llegada', `${f.paciente} llegó a imagenología. El duplicado quedó revisado.`, true)
                                 }
                               >
                                 Confirmar llegada de todos modos

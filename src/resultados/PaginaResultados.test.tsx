@@ -129,7 +129,7 @@ describe('PaginaResultados (pantalla 10)', () => {
     const ultrasonido = screen.getByRole('article', { name: 'Ultrasonido abdominal' })
     expect(ultrasonido).toHaveTextContent('Informe firmado')
     expect(ultrasonido).toHaveTextContent('Dr. Raúl Ibarra')
-    expect(ultrasonido).toHaveTextContent('Conclusión: Esteatosis hepática leve.')
+    expect(ultrasonido).toHaveTextContent('Interpretación: Esteatosis hepática leve.')
     await u.click(within(ultrasonido).getByRole('button', { name: 'Ver informe completo' }))
     expect(within(ultrasonido).getByText('Hallazgos: Hígado con aumento difuso de la ecogenicidad.')).toBeInTheDocument()
 

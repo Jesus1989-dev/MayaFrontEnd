@@ -1,5 +1,6 @@
 import { Descarga } from '../shared/api/Descarga'
 import { useState, type FormEvent } from 'react'
+import { useLocation } from 'react-router'
 import { ApiError } from '../shared/api/cliente'
 import { EstadoError } from '../shared/errores/EstadoError'
 import { ACCIONES, fechaHoraCorta, hoyIso, urlCsv, useBitacora, type Accion, type EventoBitacora, type Filtros } from './api'
@@ -29,8 +30,15 @@ function equipoCompleto(e: EventoBitacora): string {
   return [e.equipo, e.ip].filter(Boolean).join(' · ') || '—'
 }
 
+/**
+ * Deja cortar «ConfiguracionPortal/1» antes de una mayúscula. Sin esto, `overflow-wrap: anywhere`
+ * partía la palabra a media sílaba («ConfiguracionPo / rtal/1»).
+ */
+const conCortes = (texto: string) => texto.replace(/([a-záéíóúñ])([A-ZÁÉÍÓÚÑ])/g, '$1\u200b$2')
+
 /** Auditoría · Bitácora general (mockup 13): quién hizo qué, sobre qué expediente, desde dónde y con qué resultado. */
 export function PaginaBitacora() {
+  const { pathname } = useLocation()
   const [borrador, setBorrador] = useState<Filtros>({ desde: hoyIso(-6), hasta: hoyIso(), usuario: '', accion: '', expediente: '' })
   const [filtros, setFiltros] = useState<Filtros>(borrador)
   const consulta = useBitacora(filtros)
@@ -53,7 +61,7 @@ export function PaginaBitacora() {
     <div className="auditoria">
       <header className="auditoria__encabezado">
         <div className="encabezado">
-          <p className="encabezado__ruta">Auditoría › Bitácora</p>
+          <p className="encabezado__ruta">{pathname.startsWith('/admin') ? 'Administración › Bitácora' : 'Auditoría › Bitácora'}</p>
           <h1>Bitácora de accesos y cambios</h1>
           <p className="encabezado__subtitulo">Registro inalterable: no se puede editar ni borrar desde la aplicación.</p>
         </div>
@@ -190,7 +198,7 @@ export function PaginaBitacora() {
                       <p className="tabla__secundario">{e.rol}</p>
                     </td>
                     <td>{e.accionEtiqueta}</td>
-                    <td title={e.detalle ?? undefined}>{e.recurso}</td>
+                      <td title={e.detalle ?? undefined}>{conCortes(e.recurso)}</td>
                     <td>{e.expediente ?? '—'}</td>
                     <td className="auditoria__equipo" title={equipoCompleto(e)}>
                       {equipoDe(e)}

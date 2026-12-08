@@ -15,7 +15,8 @@
 import { borrarTokenPortal, guardarTokenPortal } from '../shared/api/backend'
 import { ApiError, api } from '../shared/api/cliente'
 import type { components } from '../shared/api/v1/mvp4'
-import type { CodigoEnviado, ExpedientePortal, Inicio, PacientePortal, Preferencias, ProximaCita, ResultadoPortal, SesionPaciente } from './api'
+import type { CodigoEnviado, ExpedientePortal, Inicio, Notificacion, PacientePortal, Preferencias, ProximaCita, ResultadoPortal, SesionPaciente } from './api'
+import { horaLocal, sumarMinutos } from './calendario'
 
 type SesionV1 = components['schemas']['SesionPortal']
 type ExpedienteV1 = components['schemas']['ExpedientePortal']
@@ -94,11 +95,11 @@ export async function inicio(): Promise<Inicio> {
 }
 
 function deCita(c: NonNullable<ProximaCitaV1['cita']>, pacienteId: number, duracionMin = 30): ProximaCita {
-  const inicio = new Date(c.fechaHora)
+  const inicio = horaLocal(c.fechaHora)
   return {
     citaId: c.id,
-    inicio: inicio.toISOString(),
-    fin: new Date(inicio.getTime() + duracionMin * 60_000).toISOString(),
+    inicio,
+    fin: sumarMinutos(inicio, duracionMin),
     medico: c.medico,
     especialidad: c.especialidad,
     consultorio: c.consultorio,
@@ -117,7 +118,9 @@ function resumen(e: EstudioV1): string {
     const cuando = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Mexico_City' }).format(
       new Date(e.programadoPara),
     )
-    return `Programado para ${cuando}${e.indicaciones ? `. ${e.indicaciones}` : ''}`
+    // «10:00 a.m.» ya termina en punto: no se agrega otro antes de las indicaciones («a.m.. Ayuno…»).
+    const separador = cuando.endsWith('.') ? ' ' : '. '
+    return `Programado para ${cuando}${e.indicaciones ? `${separador}${e.indicaciones}` : ''}`
   }
   return e.estado === 'FINALIZADO' ? 'El resultado está por publicarse.' : 'El estudio está en proceso.'
 }
@@ -131,6 +134,8 @@ export function deEstudio(e: EstudioV1): ResultadoPortal | null {
     estado: e.estado === 'DISPONIBLE' ? 'DISPONIBLE' : 'EN_PROCESO',
     fecha: e.fecha,
     resumen: resumen(e),
+    programadoPara: e.estado === 'EN_PROCESO' && e.programadoPara ? horaLocal(e.programadoPara) : null,
+    indicaciones: e.indicaciones ?? null,
   }
 }
 
@@ -155,6 +160,9 @@ export async function expediente(pacienteId: number): Promise<ExpedientePortal> 
 export const urlPdf = (pacienteId: number, id: number, tipo: 'LABORATORIO' | 'IMAGEN', descargar: boolean) =>
   `/api/v1/portal/expedientes/${pacienteId}/estudios/${tipo}/${id}/pdf${descargar ? '?descarga=true' : ''}`
 
+export const urlIcsEstudio = (pacienteId: number, tipo: 'LABORATORIO' | 'IMAGEN', id: number) =>
+  `/api/v1/portal/expedientes/${pacienteId}/estudios/${tipo}/${id}/calendario`
+
 export const urlIcs = (pacienteId: number, citaId: number) => `/api/v1/portal/expedientes/${pacienteId}/citas/${citaId}/calendario`
 
 export async function preferencias(): Promise<Preferencias> {
@@ -169,4 +177,48 @@ export async function cambiarPreferencias(p: Preferencias): Promise<Preferencias
     resultadosNuevos: p.resultados,
   })
   return { citas: r.unDiaAntes, resultados: r.resultadosNuevos, dosHorasAntes: r.dosHorasAntes }
+}
+
+/** Aviso de la campana tal como lo manda maya-main (mvp4). */
+interface NotificacionV1 {
+  id: number
+  pacienteId: number
+  tipo:
+    | 'RESULTADOS_DISPONIBLES'
+    | 'RECORDATORIO_CITA'
+    | 'RECORDATORIO_ESTUDIO'
+    | 'CONFIRMACION_ESTUDIO'
+    | 'CITA_REPROGRAMADA'
+    | 'CITA_CANCELADA'
+  objeto: 'CITA' | 'LABORATORIO' | 'IMAGEN' | 'NOTA'
+  objetoId: number
+  titulo: string
+  texto: string
+  fecha: string
+  leida: boolean
+}
+
+/** Traduce el aviso de maya-main al tipo de la pantalla: `RESULTADOS_DISPONIBLES` es `RESULTADO_LISTO`. */
+function deNotificacion(n: NotificacionV1): Notificacion {
+  return {
+    id: n.id,
+    pacienteId: n.pacienteId,
+    tipo: n.tipo === 'RESULTADOS_DISPONIBLES' ? 'RESULTADO_LISTO' : n.tipo,
+    titulo: n.titulo,
+    cuerpo: n.texto,
+    citaId: n.objeto === 'CITA' ? n.objetoId : null,
+    creadaEn: n.fecha,
+    leida: n.leida,
+    ordenId: n.objeto === 'CITA' || n.objeto === 'NOTA' ? null : n.objetoId,
+  }
+}
+
+/** Los avisos enviados a la cuenta, con su marca de leído. */
+export async function notificaciones(): Promise<Notificacion[]> {
+  return (await api.get<NotificacionV1[]>('/api/v1/portal/notificaciones')).map(deNotificacion)
+}
+
+/** Marca leídos los avisos de la cuenta. */
+export async function marcarNotificacionesLeidas(): Promise<void> {
+  await api.post<void>('/api/v1/portal/notificaciones/leidas')
 }

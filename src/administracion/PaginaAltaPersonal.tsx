@@ -4,7 +4,9 @@ import { useSesion } from '../auth/sesion'
 import { hoyIso } from '../auditoria/api'
 import { ApiError } from '../shared/api/cliente'
 import type { Rol } from '../shared/layout/menus'
-import { PERFILES, etiquetaRol, useCrearUsuario, type Alta, type UsuarioPersonal } from './api'
+import { PERFILES, etiquetaRol, useCrearUsuario, type Alta, type Modalidad, type UsuarioPersonal } from './api'
+import { CasillasModalidades } from './CasillasModalidades'
+import { esMayaMain } from '../shared/api/backend'
 import '../enfermeria/enfermeria.css'
 import './administracion.css'
 
@@ -25,6 +27,7 @@ export function PaginaAltaPersonal() {
   const [rol, setRol] = useState<Rol>('MEDICO')
   const [d, setD] = useState<Datos>({ fechaAlta: hoyIso(), duracionCitaMin: '30', turno: 'Matutino' })
   const [creado, setCreado] = useState<UsuarioPersonal | null>(null)
+  const [modalidades, setModalidades] = useState<Modalidad[]>([])
 
   const errores = crear.error instanceof ApiError ? crear.error.errores : []
   const errorDe = (campo: string) => errores.find((e) => e.campo === campo)?.mensaje
@@ -99,12 +102,14 @@ export function PaginaAltaPersonal() {
         especialidad: rol === 'ESPECIALISTA_IMAGEN' ? texto('especialidad') : undefined,
         area: texto('area'),
         vigenciaHasta: texto('vigenciaHasta'),
+        modalidades: rol === 'ESPECIALISTA_IMAGEN' ? modalidades : undefined,
       })
     }
     crear.mutate(alta, {
       onSuccess: (u) => {
         setCreado(u)
         setD({ fechaAlta: hoyIso(), duracionCitaMin: '30', turno: 'Matutino' })
+        setModalidades([])
       },
     })
   }
@@ -189,7 +194,30 @@ export function PaginaAltaPersonal() {
           {rol !== 'MEDICO' && rol !== 'RECEPCION' && (
             <>
               {rol === 'ESPECIALISTA_IMAGEN' &&
-                campo('especialidad', 'Especialidad', { obligatorio: true, control: select('especialidad', ['Radiología', 'Ultrasonido']) })}
+                campo('especialidad', 'Especialidad', {
+                  obligatorio: true,
+                  control: (
+                    <select
+                      id="alta-especialidad"
+                      value={valor('especialidad')}
+                      aria-invalid={!!errorDe('especialidad')}
+                      onChange={(e) => {
+                        cambiar('especialidad', e.target.value)
+                        // Punto de partida: la ultrasonidista, solo ultrasonido; el radiólogo, las tres.
+                        setModalidades(e.target.value === 'Ultrasonido' ? ['US'] : e.target.value === 'Radiología' ? ['US', 'DX', 'CT'] : [])
+                      }}
+                    >
+                      <option value="">Elige…</option>
+                      <option value="Radiología">Radiología</option>
+                      <option value="Ultrasonido">Ultrasonido</option>
+                    </select>
+                  ),
+                })}
+              {rol === 'ESPECIALISTA_IMAGEN' && esMayaMain() && (
+                <div className="campo administracion__ancho">
+                  <CasillasModalidades valor={modalidades} alCambiar={setModalidades} />
+                </div>
+              )}
               {campo('cedulaProfesional', 'Cédula profesional (si aplica)')}
               {campo('area', 'Área o equipo', { ayuda: rol === 'LABORATORISTA' ? 'Ej. Química clínica' : undefined })}
               {campo('vigenciaHasta', 'Vigencia del acceso', { tipo: 'date' })}

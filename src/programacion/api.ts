@@ -88,7 +88,8 @@ export interface VistaSolicitudProgramar {
   prioridad: Prioridad
   motivoUrgencia: string | null
   diagnostico: Diagnostico | null
-  paciente: { id: number; nombre: string; edad: number; expediente: string; curp: string }
+  /** maya-main no manda la edad ni la CURP en las órdenes de imagen: entonces van en null y vacía. */
+  paciente: { id: number; nombre: string; edad: number | null; expediente: string; curp: string }
   medico: string
   especialidad: string | null
   estudios: VistaEstudio[]
@@ -155,7 +156,7 @@ export function useHorarios(
     queryKey: [...CLAVE, 'horarios', params.toString()],
     queryFn: () =>
       esMayaMain()
-        ? v1.horarios(tipo, fecha, { orden: opciones.orden })
+        ? v1.horarios(tipo, fecha, { orden: opciones.orden, sala: opciones.sala })
         : api.get<{ fecha: string; horarios: Horario[] }>(`/api/programacion/horarios?${params}`),
     enabled: listo,
   })
@@ -170,10 +171,11 @@ export function useProgramar(id: number) {
   })
 }
 
+/** Estudio urgente sin horario hoy: avisa al médico que lo pidió. Las órdenes de laboratorio e imagen no comparten ids. */
 export function useAvisarSinHorario() {
   return useMutation({
-    // maya-main no tiene el aviso «sin horario» al médico.
-    mutationFn: async (ordenId: number) => (esMayaMain() ? undefined : api.post<void>(`/api/programacion/ordenes/${ordenId}/sin-horario`)),
+    mutationFn: ({ ordenId, area }: { ordenId: number; area: 'LABORATORIO' | 'IMAGEN' }) =>
+      esMayaMain() ? v1.avisarSinHorario(area, ordenId) : api.post<void>(`/api/programacion/ordenes/${ordenId}/sin-horario`),
   })
 }
 

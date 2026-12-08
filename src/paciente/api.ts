@@ -49,6 +49,9 @@ export interface ResultadoPortal {
   estado: 'DISPONIBLE' | 'EN_PROCESO'
   fecha: string | null
   resumen: string
+  /** Fecha y hora programadas (hora local de la institución) si el estudio aún está por realizarse. */
+  programadoPara?: string | null
+  indicaciones?: string | null
 }
 
 export interface ExpedientePortal {
@@ -61,7 +64,13 @@ export interface ExpedientePortal {
 export interface Notificacion {
   id: number
   pacienteId: number
-  tipo: 'RESULTADO_LISTO' | 'RECORDATORIO_CITA' | 'RECORDATORIO_ESTUDIO' | 'CONFIRMACION_ESTUDIO'
+  tipo:
+    | 'RESULTADO_LISTO'
+    | 'RECORDATORIO_CITA'
+    | 'RECORDATORIO_ESTUDIO'
+    | 'CONFIRMACION_ESTUDIO'
+    | 'CITA_REPROGRAMADA'
+    | 'CITA_CANCELADA'
   titulo: string
   cuerpo: string
   citaId: number | null
@@ -153,8 +162,8 @@ export function useExpediente(pacienteId: number | null) {
 export function useNotificaciones() {
   return useQuery({
     queryKey: ['paciente', 'notificaciones'],
-    // maya-main avisa por correo y no guarda notificaciones en el portal: la campana queda vacía.
-    queryFn: () => (esMayaMain() ? Promise.resolve([]) : api.get<Notificacion[]>('/api/paciente/notificaciones')),
+    // En maya-main la campana trae los avisos enviados a la cuenta; en el backend viejo, los del portal.
+    queryFn: () => (esMayaMain() ? v1.notificaciones() : api.get<Notificacion[]>('/api/paciente/notificaciones')),
     refetchInterval: 60_000,
   })
 }
@@ -162,7 +171,7 @@ export function useNotificaciones() {
 export function useMarcarLeidas() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () => (esMayaMain() ? undefined : api.post<void>('/api/paciente/notificaciones/leidas')),
+    mutationFn: async () => (esMayaMain() ? v1.marcarNotificacionesLeidas() : api.post<void>('/api/paciente/notificaciones/leidas')),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['paciente', 'notificaciones'] }),
   })
 }
@@ -189,6 +198,10 @@ export const urlPdf = (pacienteId: number, ordenId: number, descargar: boolean, 
 
 export const urlIcs = (citaId: number, pacienteId?: number) =>
   esMayaMain() && pacienteId !== undefined ? v1.urlIcs(pacienteId, citaId) : `/api/paciente/citas/${citaId}/calendario.ics`
+
+/** .ics de un estudio programado (solo maya-main). */
+export const urlIcsEstudio = (pacienteId: number, tipo: 'LABORATORIO' | 'IMAGEN', ordenId: number) =>
+  v1.urlIcsEstudio(pacienteId, tipo, ordenId)
 
 /** Buzón de prueba (solo en desarrollo): el último código enviado a la cuenta de esa CURP. */
 export async function codigoDelBuzon(curp: string): Promise<string | null> {

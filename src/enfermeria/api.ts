@@ -23,6 +23,7 @@ export type Signo =
   | 'PRESION_SISTOLICA'
   | 'PRESION_DIASTOLICA'
   | 'FRECUENCIA_CARDIACA'
+  | 'FRECUENCIA_RESPIRATORIA'
   | 'SATURACION_OXIGENO'
   | 'TEMPERATURA'
   | 'PESO'
@@ -39,6 +40,8 @@ export interface Referencia {
   campo: keyof SolicitudSignos | null
   minimo: number | null
   maximo: number | null
+  /** Se puede dejar vacío (frecuencia respiratoria y temperatura en maya-main, etapa 4 de la historia clínica). */
+  opcional?: boolean
 }
 
 export interface Medicion {
@@ -58,6 +61,7 @@ export interface SolicitudSignos {
   frecuenciaCardiaca: number
   saturacionOxigeno: number
   temperatura: number
+  frecuenciaRespiratoria?: number | null
 }
 
 export interface VistaSomatometria {
@@ -112,8 +116,10 @@ export function useAccionCita() {
 export function useReprogramarCita() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, fecha, hora }: { id: number; fecha: string; hora: string }) =>
-      esMayaMain() ? citasV1.reprogramar(id, fecha, hora) : api.post<VistaCita>(`/api/citas/${id}/reprogramar`, { fecha, hora }),
+    mutationFn: ({ id, fecha, hora, tipo }: { id: number; fecha: string; hora: string; tipo?: TipoCita }) =>
+      esMayaMain()
+        ? citasV1.reprogramar(id, fecha, hora, tipo)
+        : api.post<VistaCita>(`/api/citas/${id}/reprogramar`, { fecha, hora }),
     onSuccess: (cita) => {
       void queryClient.invalidateQueries({ queryKey: CLAVE_HOY })
       void queryClient.invalidateQueries({ queryKey: ['agenda', cita.medicoId, cita.fecha] })
@@ -139,6 +145,11 @@ export function useRegistrarSomatometria(citaId: number) {
       esMayaMain()
         ? v1.registrar(citaId, signos)
         : api.post<VistaSomatometria>(`/api/citas/${citaId}/somatometria`, signos),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: CLAVE_HOY }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: CLAVE_HOY })
+      // La consulta de esa cita se vuelve a leer completa: al regresar, «O · Objetivo» ya trae la somatometría y no
+      // vuelve a salir la pregunta (antes quedaba la consulta guardada en memoria sin somatometría).
+      queryClient.removeQueries({ queryKey: ['consulta', citaId] })
+    },
   })
 }

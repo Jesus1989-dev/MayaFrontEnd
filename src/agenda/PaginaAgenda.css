@@ -181,3 +181,60 @@
   border-radius: var(--radio-control);
   font-size: 14px;
 }
+
+/* Vista «Todos»: los médicos libres en cada hora. */
+.horarios__medicos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.horarios__medicos .horarios__libre {
+  width: auto;
+}
+
+.horarios__libre--elegido {
+  border-color: var(--acento);
+  background: var(--acento-suave);
+}
+
+/* Duración de los horarios según el tipo de cita (reunión del 04/12). */
+.agenda__duracion {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--texto-tenue);
+}
+
+/* Próximas citas del paciente, con «Cambiar a ficha». */
+.agenda__proximas ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.agenda__proximas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.agenda__aviso {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+
+.horarios__estado {
+  color: var(--texto-suave, inherit);
+}
+
+.agenda__quien {
+  margin: -4px 0 0;
+  color: var(--texto-tenue);
+  font-size: 13px;
+}

@@ -36,6 +36,13 @@ type ResultadoV1 = components['schemas']['ResultadoAnalito']
 type MotivoV1 = components['schemas']['MotivoNoProcede']
 
 const dos = (n: number) => String(n).padStart(2, '0')
+
+/** Fecha local de mañana, aaaa-mm-dd. */
+function manana(): string {
+  const f = new Date()
+  f.setDate(f.getDate() + 1)
+  return `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}`
+}
 const horaLocal = (momento: string) => {
   const d = new Date(momento)
   return `${dos(d.getHours())}:${dos(d.getMinutes())}`
@@ -53,7 +60,7 @@ const ESTADO: Record<string, EstadoOrden> = {
   REALIZADA: 'REALIZADO',
 }
 
-const hoy = () => api.get<GrupoHoyV1[]>('/api/v1/ordenes-laboratorio/hoy')
+const hoy = (fecha?: string) => api.get<GrupoHoyV1[]>(`/api/v1/ordenes-laboratorio/hoy${fecha ? `?fecha=${fecha}` : ''}`)
 
 export async function llegadas(): Promise<Llegadas> {
   const grupos = await hoy()
@@ -77,21 +84,36 @@ export async function llegadas(): Promise<Llegadas> {
   return { fecha: hoyIso(), pendientes: filas.filter((f) => f.estado === 'POR_LLEGAR').length, filas }
 }
 
-export async function accionLlegada(accion: 'confirmar' | 'no-show' | 'reprogramar', ordenes: number[], fecha?: string): Promise<void> {
+export async function accionLlegada(
+  accion: 'confirmar' | 'no-show' | 'reprogramar',
+  ordenes: number[],
+  fecha?: string,
+  hora = '07:00',
+): Promise<void> {
   if (accion === 'confirmar') {
     await api.post('/api/v1/ordenes-laboratorio/llegadas', { ordenesIds: ordenes })
   } else if (accion === 'no-show') {
     await api.post('/api/v1/ordenes-laboratorio/no-presentados', { ordenesIds: ordenes })
   } else {
+    // La recepción elige día y hora (06/12); sin fecha, mañana a las 07:00, como el backend actual.
+    const dia = fecha ?? manana()
     for (const id of ordenes) {
-      await api.post(`/api/v1/ordenes-laboratorio/${id}/reprogramacion`, { fechaHora: new Date(`${fecha}T07:00:00`).toISOString() })
+      await api.post(`/api/v1/ordenes-laboratorio/${id}/reprogramacion`, { fechaHora: new Date(`${dia}T${hora}:00`).toISOString() })
     }
   }
 }
 
+/** Todas las páginas de la vista (de 100 en 100, hasta 20 páginas): con mucho trabajo, la primera no basta. */
 async function trabajo(vista: 'TRABAJO' | 'EN_PROCESO' | 'POR_VALIDAR'): Promise<TrabajoV1[]> {
-  const pagina = await api.get<{ contenido?: TrabajoV1[] }>(`/api/v1/trabajo-laboratorio?vista=${vista}&tamano=100`)
-  return pagina.contenido ?? []
+  const filas: TrabajoV1[] = []
+  for (let pagina = 0; pagina < 20; pagina++) {
+    const r = await api.get<{ contenido?: TrabajoV1[]; totalPaginas?: number }>(
+      `/api/v1/trabajo-laboratorio?vista=${vista}&tamano=100&pagina=${pagina}`,
+    )
+    filas.push(...(r.contenido ?? []))
+    if (pagina + 1 >= (r.totalPaginas ?? 1)) break
+  }
+  return filas
 }
 
 export async function listaDeTrabajo(): Promise<ResumenMuestra[]> {
@@ -112,8 +134,9 @@ export async function listaDeTrabajo(): Promise<ResumenMuestra[]> {
   }))
 }
 
-export async function agenda(): Promise<AgendaLaboratorio> {
-  const [grupos, porTomar] = await Promise.all([hoy(), trabajo('TRABAJO')])
+/** Agenda del laboratorista de un día (hoy si no se indica; pedido del cliente: ver la carga de mañana). */
+export async function agenda(fecha?: string): Promise<AgendaLaboratorio> {
+  const [grupos, porTomar] = await Promise.all([hoy(fecha), trabajo('TRABAJO')])
   const muestraDeOrden = new Map(porTomar.map((t) => [t.ordenId, t.muestra.id]))
   const filas: FilaAgendaLab[] = grupos.map((g, i) => {
     const estados = g.ordenes.map((o) => o.estado)
@@ -137,7 +160,7 @@ export async function agenda(): Promise<AgendaLaboratorio> {
       motivoUrgencia: null,
     }
   })
-  return { fecha: hoyIso(), pendientes: filas.filter((f) => f.estado === 'POR_LLEGAR').length, filas }
+  return { fecha: fecha ?? hoyIso(), pendientes: filas.filter((f) => f.estado === 'POR_LLEGAR').length, filas }
 }
 
 /** En la agenda del laboratorista, «Confirmar llegada» recibe los ids de las órdenes de la fila. */

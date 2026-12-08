@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { ApiError } from '../api/cliente'
-import { AL_NO_PROCEDER, enDias, MOTIVOS, type CausaNoProcede, type DatosNoProcede } from './noProcede'
+import { esMayaMain } from '../api/backend'
+import { AL_NO_PROCEDER, AL_NO_PROCEDER_IMAGEN, enDias, MOTIVOS, type CausaNoProcede, type DatosNoProcede } from './noProcede'
 import '../../laboratorio/laboratorio.css'
 
 interface Props {
@@ -20,6 +21,7 @@ interface Props {
  */
 export function SeccionesNoProcede({ area, motivoEquipoInicial = '', avisoEquipo, enviando, error, alEnviar }: Props) {
   const motivos = MOTIVOS[area]
+  const alNoProceder = area === 'imagen' && esMayaMain() ? AL_NO_PROCEDER_IMAGEN : AL_NO_PROCEDER
   const [motivoEquipo, setMotivoEquipo] = useState(motivoEquipoInicial)
   const [fecha, setFecha] = useState(enDias(1))
   const [motivoPaciente, setMotivoPaciente] = useState('')
@@ -62,7 +64,7 @@ export function SeccionesNoProcede({ area, motivoEquipoInicial = '', avisoEquipo
           </p>
         )}
         <div className="muestra__pie">
-          <p className="nota__pie">{AL_NO_PROCEDER}</p>
+          <p className="nota__pie">{alNoProceder}</p>
           <button
             type="button"
             className="boton boton--primario"
@@ -110,7 +112,7 @@ export function SeccionesNoProcede({ area, motivoEquipoInicial = '', avisoEquipo
           </p>
         )}
         <div className="muestra__pie">
-          <p className="nota__pie">{AL_NO_PROCEDER}</p>
+          <p className="nota__pie">{alNoProceder}</p>
           <button
             type="button"
             className="boton boton--primario"

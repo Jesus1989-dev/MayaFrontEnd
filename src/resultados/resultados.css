@@ -74,3 +74,26 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Estudio que no se realizó y regresó al médico (demo con el cliente del 04/12). */
+.resultado__no-realizado {
+  padding: 8px 12px;
+  border-left: 3px solid var(--peligro);
+  background: var(--superficie-alta);
+}
+
+/* Expediente del paciente para el médico. */
+.expediente {
+  display: grid;
+  gap: 16px;
+}
+
+.expediente__seccion .tarjeta__titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.expediente__acciones {
+  padding: 12px 16px;
+}

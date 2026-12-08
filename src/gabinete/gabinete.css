@@ -6,20 +6,25 @@
 
 .duplicado {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 16px;
+  white-space: normal;
 }
 
+/* El texto ocupa el espacio que haya y se ajusta en varias líneas; los botones bajan si no caben (revisión del 06/12). */
 .duplicado p {
+  flex: 1 1 320px;
   margin: 0;
   max-width: 620px;
+  overflow-wrap: anywhere;
 }
 
 .duplicado__acciones {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
-  flex-shrink: 0;
 }
 
 /* ---- Estudio: visor e informe a pantalla completa (mockup 08) ---- */
@@ -321,6 +326,7 @@
 
 /* "No procede estudio" del especialista: mismo formato que en laboratorio (audio del 01/12). */
 .no-procede {
+  scroll-margin-top: 16px;
   margin-top: 24px;
   display: flex;
   flex-direction: column;
@@ -341,4 +347,111 @@
 /* Mockup 05 del módulo 3: un solo botón, "Firmar informe", a todo lo ancho. */
 .informe__firmar {
   width: 100%;
+}
+
+/* Adquisición simulada (agenda del especialista) */
+.adquisicion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+}
+
+.adquisicion__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.adquisicion__cabecera p,
+.adquisicion__nota {
+  margin: 0;
+}
+
+.adquisicion__estado,
+.adquisicion__nota {
+  color: var(--texto-tenue);
+  font-size: 14px;
+}
+
+.adquisicion__progreso {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--acento);
+}
+
+.adquisicion__miniaturas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adquisicion__miniaturas img {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border-radius: 4px;
+  background: #000;
+}
+
+.adquisicion__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.estudio__nota {
+  margin: 8px 0 0;
+  color: var(--texto-tenue);
+  font-size: 13px;
+}
+
+/* Aviso de avería o falta de insumos */
+.averia {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+  padding: 16px 20px 20px;
+}
+
+.averia__tipos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.averia__tipo {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.averia__tipo > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.averia .boton {
+  align-self: flex-start;
+}
+
+.informe__nota {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--acento);
+  border-radius: var(--radio-control);
+  background: var(--acento-suave);
+  font-size: 14px;
 }

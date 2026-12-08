@@ -12,7 +12,7 @@
 import { ApiError, api } from '../shared/api/cliente'
 import type { components } from '../shared/api/v1/mvp1'
 import type { CitaDelDia } from '../enfermeria/api'
-import type { Agenda, EstadoCita, Medico, SolicitudCita, VistaCita } from './api'
+import type { Agenda, EstadoCita, Medico, SolicitudCita, TipoCita, VistaCita } from './api'
 
 type CitaV1 = components['schemas']['Cita']
 type DisponibilidadV1 = components['schemas']['Disponibilidad']
@@ -78,32 +78,45 @@ export function deCitaDelDia(c: CitaV1): CitaDelDia {
 
 export async function medicos(): Promise<Medico[]> {
   const lista = await api.get<MedicoV1[]>('/api/v1/medicos')
-  return lista.map((m) => ({ id: m.id, nombre: m.nombreCompleto, especialidad: m.especialidad ?? null }))
+  return lista.map((m) => ({
+    id: m.id,
+    nombre: m.nombreCompleto,
+    especialidad: m.especialidad ?? null,
+    confirmanLlegada: m.confirmanLlegada,
+    loAtiendes: m.loAtiendes,
+  }))
 }
 
-export async function agenda(medicoId: number, fecha: string): Promise<Agenda> {
+/** Con `tipo`, los espacios duran lo de ese tipo de cita (primera vez 20 min, subsecuente 15; reunión del 04/12). */
+export async function agenda(medicoId: number, fecha: string, tipo?: TipoCita): Promise<Agenda> {
   const [disponibilidad, lista] = await Promise.all([
-    api.get<DisponibilidadV1>(`/api/v1/agenda/disponibilidad?medicoId=${medicoId}&fecha=${fecha}`),
+    api.get<DisponibilidadV1>(
+      `/api/v1/agenda/disponibilidad?medicoId=${medicoId}&fecha=${fecha}${tipo ? `&tipo=${tipo}` : ''}`,
+    ),
     medicos(),
   ])
   const medico = lista.find((m) => m.id === medicoId) ?? { id: medicoId, nombre: '', especialidad: null }
   return {
     fecha,
     medico,
+    duracionMinutos: disponibilidad.duracionCitaMinutos,
     horarios: disponibilidad.espacios.map((e) => ({
       hora: fechaYHora(e.inicio).hora,
       estado: e.disponible ? 'DISPONIBLE' : 'OCUPADO',
+      estadoCita: e.estadoCita ? ESTADOS[e.estadoCita] : null,
       cita: null,
     })),
   }
 }
 
+/** Tipo «automático», como en maya-main: subsecuente si el paciente ya tiene médico de seguimiento. */
+export async function tipoAutomatico(pacienteId: number): Promise<TipoCita> {
+  const paciente = await api.get<PacienteV1>(`/api/v1/pacientes/${pacienteId}`)
+  return paciente.medicoSeguimientoId ? 'SUBSECUENTE' : 'PRIMERA_VEZ'
+}
+
 export async function crear(s: SolicitudCita): Promise<VistaCita> {
-  let tipo = s.tipo
-  if (!tipo) {
-    const paciente = await api.get<PacienteV1>(`/api/v1/pacientes/${s.pacienteId}`)
-    tipo = paciente.medicoSeguimientoId ? 'SUBSECUENTE' : 'PRIMERA_VEZ'
-  }
+  const tipo = s.tipo || (await tipoAutomatico(s.pacienteId))
   try {
     return deCita(
       await api.post<CitaV1>('/api/v1/citas', {
@@ -131,10 +144,27 @@ function adaptarError(e: unknown): unknown {
   return new ApiError(e.status, e.codigo, e.message, errores, datos)
 }
 
-/** Citas de hoy sin las canceladas ni las reprogramadas (su nueva cita ya es otra), como el backend actual. */
+/**
+ * Citas de hoy sin las canceladas ni las reprogramadas (su nueva cita ya es otra), como el backend actual. maya-main no
+ * tiene el estado «En consulta»: la llegada con somatometría ya registrada pasa a ese estado, igual que en el backend
+ * actual, para que no siga en espera de signos ni diga «Sin somatometría» (revisión de la recepción del 06/12).
+ */
 export async function citasDeHoy(): Promise<CitaDelDia[]> {
-  const citas = await api.get<CitaV1[]>('/api/v1/citas/hoy')
-  return citas.filter((c) => c.estado !== 'CANCELADA' && c.estado !== 'REPROGRAMADA').map(deCitaDelDia)
+  const citas = (await api.get<CitaV1[]>('/api/v1/citas/hoy'))
+    .filter((c) => c.estado !== 'CANCELADA' && c.estado !== 'REPROGRAMADA')
+    .map(deCitaDelDia)
+  const llegadas = citas.filter((c) => c.estado === 'LLEGO').map((c) => c.id)
+  if (llegadas.length === 0) return citas
+  // El backend acepta hasta 200 citas por consulta: con más llegadas en el día, se pregunta por grupos.
+  const grupos: number[][] = []
+  for (let i = 0; i < llegadas.length; i += 200) grupos.push(llegadas.slice(i, i + 200))
+  const respuestas = await Promise.all(
+    grupos.map((g) =>
+      api.get<{ citaIds: number[] }>(`/api/v1/somatometria/registradas?${g.map((id) => `citaId=${id}`).join('&')}`),
+    ),
+  )
+  const medidas = new Set(respuestas.flatMap((r) => r.citaIds))
+  return citas.map((c) => (c.estado === 'LLEGO' && medidas.has(c.id) ? { ...c, estado: 'EN_CONSULTA' } : c))
 }
 
 export async function accion(id: number, que: 'llegada' | 'no-show'): Promise<VistaCita> {
@@ -142,11 +172,40 @@ export async function accion(id: number, que: 'llegada' | 'no-show'): Promise<Vi
   return deCita(await api.post<CitaV1>(`/api/v1/citas/${id}/${ruta}`))
 }
 
-export async function reprogramar(id: number, fecha: string, hora: string): Promise<VistaCita> {
+/** Al reprogramar se elige si es primera vez o subsecuente; la nueva cita dura lo de ese tipo. */
+export async function reprogramar(id: number, fecha: string, hora: string, tipo?: TipoCita): Promise<VistaCita> {
   return deCita(
     await api.post<CitaV1>(`/api/v1/citas/${id}/reprogramacion`, {
       nuevoInicio: momento(fecha, hora),
       motivo: 'Reprogramada porque el paciente no se presentó.',
+      ...(tipo ? { tipo } : {}),
     }),
   )
+}
+
+/** Citas programadas del paciente de hoy en adelante (las del médico, si quien pregunta es médico). */
+export async function proximasDePaciente(pacienteId: number): Promise<VistaCita[]> {
+  return (await api.get<CitaV1[]>(`/api/v1/pacientes/${pacienteId}/citas-proximas`)).map(deCita)
+}
+
+/**
+ * «Cambiar a ficha» (reunión con el cliente del 04/12): lo de hoy es una ficha y lo futuro una cita. La cita futura
+ * pasa al primer horario libre de hoy con el mismo médico y el mismo tipo.
+ */
+export async function cambiarAFicha(cita: VistaCita): Promise<VistaCita> {
+  const ahora = fechaYHora(new Date().toISOString())
+  const deHoy = await agenda(cita.medicoId, ahora.fecha, cita.tipo)
+  const libre = deHoy.horarios.find((e) => e.estado === 'DISPONIBLE' && e.hora > ahora.hora)
+  if (!libre) throw new Error('Hoy ya no quedan horarios libres con este médico.')
+  try {
+    return deCita(
+      await api.post<CitaV1>(`/api/v1/citas/${cita.id}/reprogramacion`, {
+        nuevoInicio: momento(ahora.fecha, libre.hora),
+        motivo: 'Cambio de cita a ficha: se atiende hoy.',
+        tipo: cita.tipo,
+      }),
+    )
+  } catch (e) {
+    throw adaptarError(e)
+  }
 }

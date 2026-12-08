@@ -14,7 +14,7 @@
 }
 
 .enfermeria__buscar {
-  width: 340px;
+  width: min(100%, 460px);
 }
 
 .tarjeta--tabla {
@@ -160,4 +160,10 @@
   border-radius: var(--radio-control);
   background: var(--superficie-alta);
   color: var(--texto) !important;
+}
+
+.enfermeria__consultorio {
+  margin: 0;
+  color: var(--texto-tenue);
+  font-size: 14px;
 }

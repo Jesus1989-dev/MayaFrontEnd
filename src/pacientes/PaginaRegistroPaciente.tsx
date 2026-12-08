@@ -311,9 +311,10 @@ export function PaginaRegistroPaciente() {
               </Campo>
               <div className="rejilla__doble">
                 <CampoArchivo
-                  descripcion="Foto del paciente (opcional, JPG o PNG, máx. 10 MB)"
+                  descripcion="Foto del paciente (JPG o PNG, máx. 10 MB)"
                   aceptar=".jpg,.jpeg,.png"
                   etiquetaBoton="Adjuntar foto"
+                  conCamara
                   nombreActual={fotoNombre}
                   alSubir={(archivo) => {
                     setValue('fotoArchivoId', archivo.id)

@@ -160,3 +160,121 @@ td > .insignia--peligro:only-child {
   color: var(--aviso);
   font-weight: 600;
 }
+
+/* Carga del día del laboratorista: cuántos estudios de cada tipo (para revisar los reactivos). */
+.laboratorio__carga {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.laboratorio__carga li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.laboratorio__volver {
+  align-self: flex-end;
+  padding: 10px 0;
+}
+
+/* Etiqueta del tubo (código de barras del folio, nombre, expediente y estudio). */
+.etiqueta-muestra {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.etiqueta-muestra__hoja {
+  width: 50mm;
+  padding: 2mm;
+  color: #000;
+  background: #fff;
+  border: 1px dashed var(--borde, #ccc);
+  font-family: Arial, sans-serif;
+  font-size: 7pt;
+  line-height: 1.25;
+}
+
+.etiqueta-muestra__hoja p {
+  margin: 0;
+}
+
+.etiqueta-muestra__barras {
+  display: block;
+  width: 100%;
+  height: 10mm;
+}
+
+.etiqueta-muestra__folio {
+  font-family: 'IBM Plex Mono', monospace;
+  text-align: center;
+}
+
+.etiqueta-muestra__nombre {
+  font-weight: 700;
+}
+
+.etiqueta-muestra__manual dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 8px 0 0;
+  font-size: 1.15rem;
+}
+
+.etiqueta-muestra__manual dt {
+  color: var(--texto-secundario, #666);
+}
+
+.etiqueta-muestra__manual dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.etiqueta-muestra__opcion {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Al imprimir la etiqueta solo sale ella, sin el resto de la pantalla. */
+@media print {
+  html:has(body.imprimiendo-etiqueta),
+  body.imprimiendo-etiqueta {
+    background: #fff;
+  }
+
+  body.imprimiendo-etiqueta * {
+    visibility: hidden;
+  }
+
+  body.imprimiendo-etiqueta .etiqueta-muestra__hoja,
+  body.imprimiendo-etiqueta .etiqueta-muestra__hoja * {
+    visibility: visible;
+  }
+
+  body.imprimiendo-etiqueta .etiqueta-muestra__hoja {
+    position: fixed;
+    top: 0;
+    left: 0;
+    border: none;
+  }
+}
+
+/* Administración · Configuración de laboratorio */
+.laboratorio__configuracion {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 520px;
+  padding: 20px;
+}
+
+.laboratorio__configuracion .boton {
+  align-self: flex-start;
+}

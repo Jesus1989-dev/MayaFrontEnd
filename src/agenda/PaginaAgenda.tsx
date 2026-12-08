@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { useBuscarCie } from '../consulta/api'
 import { useSearchParams } from 'react-router'
 import { ApiError } from '../shared/api/cliente'
 import { EstadoError } from '../shared/errores/EstadoError'
@@ -8,18 +9,35 @@ import type { PacienteResumen } from '../pacientes/api'
 import { formatearFecha } from '../pacientes/curp'
 import {
   diaSiguiente,
+  DURACION_TIPO,
   hoyIso,
   TIPOS_CITA,
   useAgenda,
   useAgendarCita,
+  useAgendas,
+  useCambiarAFicha,
   useMedicos,
+  useProximasCitas,
+  quienConfirmaLlegada,
   usePaciente,
+  useTipoAutomatico,
+  type EstadoCita,
   type Espacio,
+  type Medico,
+  type VistaCita,
   type TipoCita,
 } from './api'
 import './PaginaAgenda.css'
 
 const TODAS = ''
+/** Opción «Todos» del filtro de médicos: para pacientes sin médico familiar asignado (revisión del 03/12). */
+const TODOS_MEDICOS = -1
+
+/** Un horario libre de algún médico, en la vista «Todos». */
+interface HorarioDeMedico {
+  hora: string
+  medico: Medico
+}
 
 function sinCampo(errores: Record<string, string>, campo: string): Record<string, string> {
   const copia = { ...errores }
@@ -39,19 +57,37 @@ function horaActualSiEsHoy(fecha: string, hoy: string): string | null {
   return `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`
 }
 
+const ATENDIDOS: EstadoCita[] = ['LLEGO', 'EN_CONSULTA', 'ATENDIDA']
+
+/**
+ * Cómo quedó un horario que ya pasó (reunión con el cliente del 04/12: «pasado» se llama «atendido»): el paciente
+ * llegó, no se presentó o el horario quedó sin cita. Null si sigue programada.
+ */
+function estadoPasado(estado: EstadoCita | null | undefined): string | null {
+  if (!estado) return 'Sin cita'
+  if (ATENDIDOS.includes(estado)) return 'Atendido'
+  if (estado === 'NO_SE_PRESENTO') return 'No se presentó'
+  return null
+}
+
 function ListaHorarios({
   horarios,
   horaActual,
+  diaPasado,
   alElegir,
 }: {
   horarios: Espacio[]
   horaActual: string | null
+  /** La agenda es de un día anterior a hoy: todos sus horarios ya pasaron. */
+  diaPasado: boolean
   alElegir: (hora: string) => void
 }) {
   return (
     <ul className="horarios" aria-label="Horarios del día">
       {horarios.map((e) => {
-        const pasado = horaActual !== null && e.hora <= horaActual
+        const pasado = diaPasado || (horaActual !== null && e.hora <= horaActual)
+        const ocupado = !!e.cita || e.estado === 'OCUPADO'
+        const comoQuedo = pasado ? estadoPasado(ocupado ? (e.cita?.estado ?? e.estadoCita ?? 'PROGRAMADA') : null) : null
         return (
           <li key={e.hora} className="horarios__fila">
             <span className="horarios__hora">{e.hora}</span>
@@ -59,24 +95,115 @@ function ListaHorarios({
               <div className="horarios__ocupado">
                 {e.cita.paciente} · {TIPOS_CITA[e.cita.tipo]}
                 {e.cita.asistenciaConfirmada && <span className="insignia insignia--exito"> Confirmó asistencia</span>}
+                {comoQuedo && <span className="horarios__estado"> · {comoQuedo}</span>}
               </div>
-            ) : e.estado === 'OCUPADO' ? (
-              // maya-main no dice de quién es un espacio ocupado (regla de la agenda): solo que está ocupado.
-              <div className="horarios__ocupado">Ocupado</div>
+            ) : ocupado ? (
+              // maya-main no dice de quién es un espacio ocupado (regla de la agenda): solo cómo está.
+              <div className="horarios__ocupado">{comoQuedo ?? 'Ocupado'}</div>
             ) : (
               <button
                 type="button"
                 className="horarios__libre"
-                aria-label={`${e.hora} ${pasado ? 'Pasado' : 'Disponible'}`}
+                aria-label={`${e.hora} ${comoQuedo ?? 'Disponible'}`}
                 disabled={pasado}
                 onClick={() => alElegir(e.hora)}
               >
-                {pasado ? 'Pasado' : 'Disponible'}
+                {comoQuedo ?? 'Disponible'}
               </button>
             )}
           </li>
         )
       })}
+    </ul>
+  )
+}
+
+/**
+ * Próximas citas del paciente (maya-main). Lo de hoy es una ficha y lo futuro una cita: una cita futura se puede
+ * cambiar a ficha, al primer horario libre de hoy con el mismo médico (reunión con el cliente del 04/12).
+ */
+function ProximasCitas({ pacienteId, hoy, medicos }: { pacienteId: number; hoy: string; medicos: Medico[] }) {
+  const proximas = useProximasCitas(pacienteId)
+  const cambiar = useCambiarAFicha()
+  const [aviso, setAviso] = useState<string | null>(null)
+  if (!proximas.data || proximas.data.length === 0) return null
+  const nombreMedico = (id: number) => medicos.find((m) => m.id === id)?.nombre ?? ''
+  const cambiarAFicha = (cita: VistaCita) => {
+    setAviso(null)
+    cambiar.mutate(cita, {
+      onSuccess: (ficha) => setAviso(`Listo: ${ficha.paciente || 'el paciente'} tiene ficha hoy a las ${ficha.hora}.`),
+      onError: (error) => setAviso(error.message),
+    })
+  }
+  return (
+    <div className="agenda__proximas" aria-label="Próximas citas del paciente">
+      <span className="campo__etiqueta">Próximas citas del paciente</span>
+      <ul>
+        {proximas.data.map((c) => (
+          <li key={c.id}>
+            <span>
+              {c.fecha === hoy ? 'Ficha de hoy' : formatearFecha(c.fecha)} · {c.hora} · {TIPOS_CITA[c.tipo]}
+              {nombreMedico(c.medicoId) && ` · ${nombreMedico(c.medicoId)}`}
+            </span>
+            {c.fecha > hoy && (
+              <button
+                type="button"
+                className="boton boton--secundario"
+                disabled={cambiar.isPending}
+                onClick={() => cambiarAFicha(c)}
+              >
+                Cambiar a ficha
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {aviso && (
+        <p className="agenda__aviso" role="status">
+          {aviso}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Horarios libres de todos los médicos, agrupados por hora: elegir uno fija el médico y la hora de la cita. */
+function ListaTodos({
+  libres,
+  elegido,
+  alElegir,
+}: {
+  libres: HorarioDeMedico[]
+  elegido: HorarioDeMedico | null
+  alElegir: (h: HorarioDeMedico) => void
+}) {
+  const porHora = new Map<string, Medico[]>()
+  for (const l of libres) porHora.set(l.hora, [...(porHora.get(l.hora) ?? []), l.medico])
+  if (porHora.size === 0) return <p>No quedan horarios libres este día con ningún médico.</p>
+  return (
+    <ul className="horarios" aria-label="Horarios libres de todos los médicos">
+      {[...porHora].map(([hora, medicos]) => (
+        <li key={hora} className="horarios__fila">
+          <span className="horarios__hora">{hora}</span>
+          <div className="horarios__medicos">
+            {medicos.map((m) => {
+              const activo = elegido?.hora === hora && elegido.medico.id === m.id
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`horarios__libre${activo ? ' horarios__libre--elegido' : ''}`}
+                  aria-pressed={activo}
+                  aria-label={`${hora} con ${m.nombre}`}
+                  onClick={() => alElegir({ hora, medico: m })}
+                >
+                  {m.nombre}
+                </button>
+              )
+            })}
+          </div>
+        </li>
+      ))}
     </ul>
   )
 }
@@ -102,6 +229,13 @@ export function PaginaAgenda() {
   const [hora, setHora] = useState('')
   const [tipo, setTipo] = useState<TipoCita | ''>('')
   const [motivo, setMotivo] = useState('')
+  // El motivo de consulta se autocompleta con el catálogo CIE-10 (revisión del 03/12); sigue siendo texto libre.
+  const [motivoBuscado, setMotivoBuscado] = useState('')
+  useEffect(() => {
+    const espera = setTimeout(() => setMotivoBuscado(motivo.trim().length >= 3 ? motivo.trim() : ''), 300)
+    return () => clearTimeout(espera)
+  }, [motivo])
+  const sugerenciasMotivo = useBuscarCie('CIE10', motivoBuscado)
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [conflicto, setConflicto] = useState<Conflicto | null>(null)
   const [confirmacion, setConfirmacion] = useState<string | null>(null)
@@ -109,13 +243,35 @@ export function PaginaAgenda() {
   const lista = medicos.data ?? []
   const especialidades = [...new Set(lista.map((m) => m.especialidad).filter((e): e is string => !!e))]
   const filtrados = especialidad === TODAS ? lista : lista.filter((m) => m.especialidad === especialidad)
-  const medico = filtrados.find((m) => m.id === medicoElegido) ?? filtrados[0] ?? null
+  const todos = medicoElegido === TODOS_MEDICOS
+  const [deTodos, setDeTodos] = useState<HorarioDeMedico | null>(null)
+  const medico = todos ? (deTodos?.medico ?? null) : (filtrados.find((m) => m.id === medicoElegido) ?? filtrados[0] ?? null)
 
-  const agenda = useAgenda(medico?.id ?? null, fecha)
+  // La duración de los horarios sale del tipo de cita (reunión del 04/12): el elegido o, en «Automático», el que le
+  // toca al paciente (subsecuente si ya tiene médico de seguimiento); sin paciente, primera vez.
+  const automatico = useTipoAutomatico(tipo === '' && paciente ? paciente.id : null)
+  const tipoEfectivo: TipoCita = tipo || automatico.data || 'PRIMERA_VEZ'
+  const agenda = useAgenda(todos ? null : (medico?.id ?? null), fecha, tipoEfectivo)
+  const agendas = useAgendas(todos ? filtrados.map((m) => m.id) : [], fecha, tipoEfectivo)
   const horarios = agenda.data?.horarios ?? []
   const horaActual = horaActualSiEsHoy(fecha, hoy)
-  const elegibles = horarios.filter((e) => horaActual === null || e.hora > horaActual)
+  const diaPasado = fecha < hoy
+  /** Lo de hoy es una ficha; lo futuro, una cita (reunión con el cliente del 04/12). */
+  const esFicha = fecha === hoy
+  const palabra = esFicha ? 'ficha' : 'cita'
+  const elegibles = diaPasado ? [] : horarios.filter((e) => horaActual === null || e.hora > horaActual)
+  // Para el selector de hora: solo los libres (maya-main marca los ocupados con su estado y sin la cita).
+  const libresDelDia = elegibles.filter((e) => !e.cita && e.estado !== 'OCUPADO')
   const hoyTerminado = agenda.isSuccess && horaActual !== null && elegibles.length === 0
+  const libresTodos: HorarioDeMedico[] = todos
+    ? filtrados
+        .flatMap((m, i) =>
+          (agendas[i]?.data?.horarios ?? [])
+            .filter((e) => !diaPasado && !e.cita && e.estado !== 'OCUPADO' && (horaActual === null || e.hora > horaActual))
+            .map((e) => ({ hora: e.hora, medico: m })),
+        )
+        .sort((a, b) => a.hora.localeCompare(b.hora) || a.medico.nombre.localeCompare(b.medico.nombre))
+    : []
 
   // Si al abrir la agenda la de hoy ya terminó, se muestra el día siguiente (ajuste durante el render, sin efecto).
   if (fechaAutomatica && hoyTerminado) {
@@ -126,10 +282,20 @@ export function PaginaAgenda() {
     setFecha(nueva)
     setFechaAutomatica(false)
     setConflicto(null)
+    setDeTodos(null)
+    if (todos) setHora('')
+  }
+
+  const elegirDeTodos = (h: HorarioDeMedico) => {
+    setDeTodos(h)
+    setHora(h.hora)
+    setConflicto(null)
+    setErrores((e) => sinCampo(e, 'hora'))
   }
 
   const elegirHora = (h: string) => {
     setHora(h)
+    if (deTodos) setDeTodos({ ...deTodos, hora: h })
     setConflicto(null)
     setErrores((e) => sinCampo(e, 'hora'))
   }
@@ -145,7 +311,7 @@ export function PaginaAgenda() {
     setConflicto(null)
     const faltantes: Record<string, string> = {}
     if (!paciente) faltantes.pacienteId = 'Elige un paciente'
-    if (!hora) faltantes.hora = 'Elige el horario'
+    if (!hora) faltantes.hora = todos ? 'Elige un horario libre de algún médico' : 'Elige el horario'
     if (!motivo.trim()) faltantes.motivo = 'Escribe el motivo'
     setErrores(faltantes)
     if (!paciente || !medico || Object.keys(faltantes).length > 0) return
@@ -155,10 +321,13 @@ export function PaginaAgenda() {
       {
         onSuccess: (cita) => {
           const dia = cita.fecha === hoy ? '' : ` del ${formatearFecha(cita.fecha)}`
-          setConfirmacion(`Cita agendada: ${cita.paciente} a las ${cita.hora}${dia} con ${medico.nombre}.`)
+          const nombre = cita.fecha === hoy ? 'Ficha agendada para hoy' : 'Cita agendada'
+          const confirma = quienConfirmaLlegada(medico)
+          setConfirmacion(`${nombre}: ${cita.paciente} a las ${cita.hora}${dia} con ${medico.nombre}.${confirma ? ` ${confirma}` : ''}`)
           setHora('')
           setMotivo('')
           setTipo('')
+          setDeTodos(null)
         },
         onError: (error) => {
           if (error instanceof ApiError && error.codigo === 'HORARIO_OCUPADO') {
@@ -188,12 +357,15 @@ export function PaginaAgenda() {
           <Campo id="medico" etiqueta="Médico">
             <select
               id="medico"
-              value={medico?.id ?? ''}
+              value={todos ? TODOS_MEDICOS : (medico?.id ?? '')}
               onChange={(e) => {
                 setMedicoElegido(Number(e.target.value))
                 setConflicto(null)
+                setDeTodos(null)
+                setHora('')
               }}
             >
+              <option value={TODOS_MEDICOS}>Todos (sin médico familiar asignado)</option>
               {filtrados.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.nombre}
@@ -224,8 +396,17 @@ export function PaginaAgenda() {
 
       <div className="agenda__cuerpo">
         <section className="tarjeta agenda__dia">
-          {agenda.isPending && medico && <p className="cargando">Cargando agenda…</p>}
-          {!medico && medicos.isSuccess && <p>No hay médicos con esa especialidad.</p>}
+          <p className="agenda__duracion">
+            Horarios para {palabra} de <strong>{TIPOS_CITA[tipoEfectivo].toLowerCase()}</strong>:{' '}
+            {agenda.data?.duracionMinutos ? `${agenda.data.duracionMinutos} min` : DURACION_TIPO[tipoEfectivo]} cada una
+            {tipo === '' && ' (automático según el paciente)'}.
+          </p>
+          {agenda.isPending && medico && !todos && <p className="cargando">Cargando agenda…</p>}
+          {filtrados.length === 0 && medicos.isSuccess && <p>No hay médicos con esa especialidad.</p>}
+          {todos && agendas.some((a) => a.isPending) && <p className="cargando">Cargando agendas…</p>}
+          {todos && filtrados.length > 0 && agendas.every((a) => a.isSuccess) && (
+            <ListaTodos libres={libresTodos} elegido={deTodos} alElegir={elegirDeTodos} />
+          )}
           {agenda.isError && <EstadoError codigo={agenda.error instanceof ApiError ? agenda.error.codigo : 'ERROR_INTERNO'} />}
           {fechaAutomatica && fecha !== hoy && (
             <p className="agenda__nota">La agenda de hoy ya terminó. Te mostramos el día siguiente.</p>
@@ -238,11 +419,13 @@ export function PaginaAgenda() {
               </button>
             </div>
           )}
-          {agenda.isSuccess && <ListaHorarios horarios={horarios} horaActual={horaActual} alElegir={elegirHora} />}
+          {agenda.isSuccess && (
+            <ListaHorarios horarios={horarios} horaActual={horaActual} diaPasado={diaPasado} alElegir={elegirHora} />
+          )}
         </section>
 
         <form className="tarjeta agenda__nueva" onSubmit={enviar} noValidate>
-          <h2>Nueva cita</h2>
+          <h2>{esFicha ? 'Nueva ficha (hoy)' : 'Nueva cita'}</h2>
 
           <div className="campo">
             <span className="campo__etiqueta">Paciente</span>
@@ -266,22 +449,46 @@ export function PaginaAgenda() {
             {errores.pacienteId && <p className="campo__error">{errores.pacienteId}</p>}
           </div>
 
+          {paciente && <ProximasCitas pacienteId={paciente.id} hoy={hoy} medicos={lista} />}
+
           <Campo id="hora" etiqueta="Horario" error={errores.hora ?? errores.fecha}>
+            {todos ? (
+              <select
+                id="hora"
+                value={deTodos ? `${deTodos.medico.id}|${deTodos.hora}` : ''}
+                aria-invalid={!!errores.hora || !!conflicto}
+                onChange={(e) => {
+                  const elegido = libresTodos.find((l) => `${l.medico.id}|${l.hora}` === e.target.value)
+                  if (elegido) elegirDeTodos(elegido)
+                }}
+              >
+                <option value="">{libresTodos.length === 0 ? 'No quedan horarios este día' : 'Elige'}</option>
+                {libresTodos.map((l) => (
+                  <option key={`${l.medico.id}|${l.hora}`} value={`${l.medico.id}|${l.hora}`}>
+                    {l.hora} · {l.medico.nombre}
+                  </option>
+                ))}
+              </select>
+            ) : (
             <select
               id="hora"
               value={hora}
               aria-invalid={!!errores.hora || !!conflicto}
               onChange={(e) => elegirHora(e.target.value)}
             >
-              <option value="">{agenda.isSuccess && elegibles.length === 0 ? 'No quedan horarios este día' : 'Elige'}</option>
-              {elegibles.map((e) => (
+              <option value="">{agenda.isSuccess && libresDelDia.length === 0 ? 'No quedan horarios este día' : 'Elige'}</option>
+              {libresDelDia.map((e) => (
                 <option key={e.hora} value={e.hora}>
                   {e.hora}
-                  {e.cita ? ' (ocupado)' : ''}
                 </option>
               ))}
             </select>
+            )}
           </Campo>
+
+          {medico && quienConfirmaLlegada(medico) && (
+            <p className="agenda__quien">{quienConfirmaLlegada(medico)}</p>
+          )}
 
           {conflicto && (
             <div className="agenda__conflicto" role="alert">
@@ -302,11 +509,21 @@ export function PaginaAgenda() {
           )}
 
           <Campo id="tipo" etiqueta="Tipo de cita">
-            <select id="tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoCita | '')}>
+            <select
+              id="tipo"
+              value={tipo}
+              onChange={(e) => {
+                // Otro tipo cambia la duración y los horarios: se vuelve a elegir la hora.
+                setTipo(e.target.value as TipoCita | '')
+                setHora('')
+                setDeTodos(null)
+                setConflicto(null)
+              }}
+            >
               <option value="">Automático (según su historial)</option>
               {Object.entries(TIPOS_CITA).map(([valor, texto]) => (
                 <option key={valor} value={valor}>
-                  {texto}
+                  {texto} ({DURACION_TIPO[valor as TipoCita]})
                 </option>
               ))}
             </select>
@@ -316,10 +533,17 @@ export function PaginaAgenda() {
             <input
               id="motivo"
               value={motivo}
-              placeholder="Consulta de primera vez"
+              placeholder="Escribe o elige del catálogo CIE-10"
               aria-invalid={!!errores.motivo}
+              list="motivos-cie"
+              autoComplete="off"
               onChange={(e) => setMotivo(e.target.value)}
             />
+            <datalist id="motivos-cie">
+              {(sugerenciasMotivo.data ?? []).map((d) => (
+                <option key={d.codigo} value={`${d.codigo} · ${d.descripcion}`} />
+              ))}
+            </datalist>
           </Campo>
 
           {errores.general && <p className="campo__error">{errores.general}</p>}
@@ -330,7 +554,7 @@ export function PaginaAgenda() {
           )}
 
           <button type="submit" className="boton boton--primario agenda__agendar" disabled={agendar.isPending}>
-            {agendar.isPending ? 'Agendando…' : 'Agendar cita'}
+            {agendar.isPending ? 'Agendando…' : `Agendar ${palabra}`}
           </button>
         </form>
       </div>

@@ -4,14 +4,16 @@
  *
  * Diferencias que se resuelven aquí:
  * - El posible duplicado es un booleano; «llegada aunque duplicado» primero registra «Confirmado con el médico».
- * - No hay estado «en sala»: la pantalla lo recuerda en esta pestaña (sessionStorage) para mostrar el paso.
- * - Las salas son las tres fijas de maya-main (sale del catálogo de estudios) y no se pueden poner fuera de servicio.
- * - Las imágenes se ven en el visor del PACS (\`enlaceVisor\`), no en un visor propio: las series van vacías y la
- *   pantalla ofrece abrir el visor. Sin PACS no se puede firmar (como en maya-main).
+ * - «En sala» es una marca de la orden (enSala), no un estado: la orden sigue en LLEGO.
+ * - Las salas y su estado salen de GET /salas-imagen; fuera de servicio, no reciben estudios nuevos.
+ * - Imágenes: mientras no se conecte el PACS real, la adquisición es simulada y el visor propio muestra imágenes de
+ *   ejemplo de la modalidad (\`imagenesEjemplo.ts\`); también se ofrece el visor del PACS (\`enlaceVisor\`). Sin PACS no
+ *   se puede firmar (como en maya-main).
  * - El informe no tiene borrador en maya-main: «guardar» solo queda en el borrador local; firmar lo manda completo.
  */
-import { rolDelToken } from '../shared/api/backend'
+import type { MotivoFueraDeServicio } from '../shared/equipos/motivos'
 import { ApiError, api } from '../shared/api/cliente'
+import { seriesDeEjemplo } from './imagenesEjemplo'
 import type { components } from '../shared/api/v1/mvp3'
 import type { DatosNoProcede } from '../shared/noProcede/noProcede'
 import type { EstadoOrden } from '../laboratorio/api'
@@ -19,6 +21,7 @@ import type { Prioridad } from '../solicitud/api'
 import type {
   AccionRecepcion,
   AgendaEspecialista,
+  EstadoSala,
   FilaGabinete,
   LlegadasGabinete,
   Modalidad,
@@ -56,17 +59,12 @@ const ESTADO: Record<string, EstadoOrden> = {
   INFORME_FIRMADO: 'VALIDADA',
 }
 
-// ---- «En sala»: maya-main no lo guarda; se recuerda en esta pestaña ----
-const CLAVE_EN_SALA = 'maya:gabinete:en-sala'
-const enSala = (): Set<number> => new Set(JSON.parse(sessionStorage.getItem(CLAVE_EN_SALA) ?? '[]') as number[])
-export function confirmarEnSala(orden: number): Promise<void> {
-  const ids = enSala()
-  ids.add(orden)
-  sessionStorage.setItem(CLAVE_EN_SALA, JSON.stringify([...ids]))
-  return Promise.resolve()
+/** «Confirmar llegada a la sala»: el especialista recibe al paciente que ya llegó (POST /ordenes-imagen/{id}/en-sala). */
+export async function confirmarEnSala(orden: number): Promise<void> {
+  await api.post(`/api/v1/ordenes-imagen/${orden}/en-sala`, {})
 }
 
-function deFila(o: FilaV1, salas = enSala()): FilaGabinete {
+export function deFila(o: FilaV1): FilaGabinete {
   return {
     ordenId: o.id,
     folio: o.folioSolicitud,
@@ -81,16 +79,17 @@ function deFila(o: FilaV1, salas = enSala()): FilaGabinete {
     modalidad: o.estudio.modalidad as Modalidad,
     sala: o.sala.codigo,
     estado: ESTADO[o.estado] ?? 'POR_LLEGAR',
-    enSala: salas.has(o.id),
-    posibleDuplicado: o.posibleDuplicado ? { folio: '', estudio: o.estudio.nombre, fecha: '', estado: 'POR_LLEGAR' } : null,
+    enSala: o.enSala,
+    posibleDuplicado: o.posibleDuplicado ? { folio: null, estudio: o.estudio.nombre, fecha: null, estado: null } : null,
     medico: o.medico.nombre,
-    prioridad: 'ORDINARIA',
-    motivoUrgencia: null,
+    // Revisión del 07/12: maya-main ya manda la prioridad en la agenda del día; antes salían todas «ordinarias».
+    prioridad: o.prioridad as Prioridad,
+    motivoUrgencia: o.motivoUrgencia ?? null,
     asistenciaConfirmada: false,
   }
 }
 
-const hoy = () => api.get<HoyV1>('/api/v1/ordenes-imagen/hoy')
+const hoy = (fecha?: string) => api.get<HoyV1>(`/api/v1/ordenes-imagen/hoy${fecha ? `?fecha=${fecha}` : ''}`)
 
 export async function llegadas(): Promise<LlegadasGabinete> {
   const r = await hoy()
@@ -106,50 +105,72 @@ export async function accionRecepcion(orden: number, accion: AccionRecepcion, au
   } else if (accion === 'no-show') {
     await api.post('/api/v1/ordenes-imagen/no-presentados', { ordenesIds: [orden] })
   } else if (accion === 'cancelar') {
-    await api.post(`/api/v1/ordenes-imagen/${orden}/cancelacion`, { motivo: 'Posible duplicado: cancelada por gabinete.' })
+    await api.post(`/api/v1/ordenes-imagen/${orden}/cancelacion`, { motivo: 'Posible duplicado: cancelada por imagenología.' })
   } else {
     // Reprogramar se hace en «Programar estudios».
     throw new ApiError(400, 'VALIDACION', 'Reprograma la orden desde «Programar estudios».')
   }
 }
 
-const NOMBRES: Record<string, string> = { US: 'Ultrasonido', RX: 'Rayos X', TC: 'Tomografía' }
+// Códigos DICOM de la sala (DX, CT) y los cortos de los ejemplos (RX, TC).
+const NOMBRES: Record<string, string> = { US: 'Ultrasonido', RX: 'Rayos X', DX: 'Rayos X', CR: 'Rayos X', TC: 'Tomografía', CT: 'Tomografía' }
 
-/**
- * Las tres salas fijas de maya-main (las siembra la migración V2026_12_02_101501). El catálogo de estudios de imagen
- * solo lo puede leer el médico (403 para la recepción de gabinete y el radiólogo), así que no se usa aquí.
- */
-const SALAS_FIJAS = [
-  { codigo: 'US-1', nombre: 'Ultrasonido 1', modalidad: 'US' },
-  { codigo: 'RX-2', nombre: 'Rayos X 2', modalidad: 'RX' },
-  { codigo: 'TC-1', nombre: 'Tomografía 1', modalidad: 'TC' },
-]
+type SalaV1 = components['schemas']['SalaConEstado']
+
+export function deSala(s: SalaV1): VistaSala {
+  const modalidad = s.modalidad ?? ''
+  return {
+    id: s.id,
+    clave: s.codigo,
+    modalidad: modalidad as Modalidad,
+    modalidadNombre: NOMBRES[modalidad] ?? modalidad,
+    equipo: s.nombre,
+    estado: s.estado,
+    estudiosHoy: s.estudiosHoy,
+    fija: s.fija,
+    motivo: s.motivo,
+    observaciones: s.observaciones,
+    desde: s.desde,
+  }
+}
 
 export async function salas(): Promise<VistaSala[]> {
-  // El administrador ve las salas pero no puede leer la agenda de imagen (403): sin conteo de estudios de hoy.
-  const r = rolDelToken() === 'ADMINISTRADOR' ? { ordenes: [] as HoyV1['ordenes'] } : await hoy()
-  return SALAS_FIJAS.map((sala, i) => ({
-    id: i + 1,
-    clave: sala.codigo,
-    modalidad: sala.modalidad as Modalidad,
-    modalidadNombre: NOMBRES[sala.modalidad] ?? sala.modalidad,
-    equipo: sala.nombre,
-    estado: 'DISPONIBLE',
-    estudiosHoy: r.ordenes.filter((o) => o.sala.codigo === sala.codigo && o.estado !== 'CANCELADA').length,
-  }))
+  return (await api.get<SalaV1[]>('/api/v1/salas-imagen')).map(deSala)
 }
 
-export function cambiarSala(): Promise<VistaSala> {
-  return Promise.reject(new ApiError(501, 'NO_DISPONIBLE', 'maya-main tiene salas fijas: todavía no se pueden poner fuera de servicio.'))
+/** Fuera de servicio, con su motivo (y observaciones con «Otro»); lo cambia el especialista en imagen. */
+export async function cambiarSala(
+  id: number,
+  estado: EstadoSala,
+  motivo?: MotivoFueraDeServicio,
+  observaciones?: string,
+): Promise<VistaSala> {
+  return deSala(await api.put<SalaV1>(`/api/v1/salas-imagen/${id}/estado`, { estado, motivo, observaciones }))
 }
 
-export async function agendaEspecialista(): Promise<AgendaEspecialista> {
+/** Todas las páginas del trabajo pendiente (de 100 en 100, hasta 20): con mucho trabajo, la primera no basta. */
+async function trabajoImagen(): Promise<{ contenido: TrabajoV1[] }> {
+  const contenido: TrabajoV1[] = []
+  for (let pagina = 0; pagina < 20; pagina++) {
+    const r = await api.get<{ contenido?: TrabajoV1[]; totalPaginas?: number }>(`/api/v1/trabajo-imagen?tamano=100&pagina=${pagina}`)
+    contenido.push(...(r.contenido ?? []))
+    if (pagina + 1 >= (r.totalPaginas ?? 1)) break
+  }
+  return { contenido }
+}
+
+/**
+ * Agenda del especialista de un día (hoy si no se indica; revisión del 07/12: no veía un estudio programado para mañana).
+ * Solo la de hoy suma los estudios realizados de otros días que siguen por interpretar.
+ */
+export async function agendaEspecialista(fecha?: string): Promise<AgendaEspecialista> {
+  const dia = fecha || hoyIso()
+  const esHoy = dia === hoyIso()
   const [r, trabajo] = await Promise.all([
-    hoy(),
-    api.get<{ contenido?: TrabajoV1[] }>('/api/v1/trabajo-imagen?tamano=100').catch(() => ({ contenido: [] })),
+    hoy(esHoy ? undefined : dia),
+    esHoy ? trabajoImagen().catch(() => ({ contenido: [] as TrabajoV1[] })) : Promise.resolve({ contenido: [] as TrabajoV1[] }),
   ])
-  const salasEn = enSala()
-  const filas = r.ordenes.filter((o) => o.estado !== 'CANCELADA' && o.estado !== 'NO_SE_PRESENTO').map((o) => deFila(o, salasEn))
+  const filas = r.ordenes.filter((o) => o.estado !== 'CANCELADA' && o.estado !== 'NO_SE_PRESENTO').map(deFila)
   // Estudios realizados de otros días que siguen por interpretar.
   for (const t of trabajo.contenido ?? []) {
     if (filas.some((f) => f.ordenId === t.ordenId)) continue
@@ -176,7 +197,7 @@ export async function agendaEspecialista(): Promise<AgendaEspecialista> {
     })
   }
   return {
-    fecha: hoyIso(),
+    fecha: dia,
     modalidades: ['US', 'RX', 'TC'],
     pendientes: filas.filter((f) => f.estado === 'EN_GABINETE' && !f.enSala).length,
     filas,
@@ -233,11 +254,15 @@ export async function estudio(id: number): Promise<VistaEstudio & { enlaceVisor:
   }
 }
 
-/** Sin visor propio: si el PACS responde, las series van vacías y la pantalla ofrece el visor del PACS. */
+/**
+ * Imágenes del estudio. Mientras el PACS no esté conectado, la adquisición es simulada (pedido del cliente): un estudio
+ * ya realizado muestra las imágenes de ejemplo de su modalidad; antes de adquirirlo, ninguna.
+ */
 export async function series(id: number): Promise<{ series: Serie[] }> {
   const d = await estudio(id)
   if (!d.pacsDisponible) throw new ApiError(503, 'SERVICIO_EXTERNO', 'No se pudo conectar con el PACS.')
-  return { series: [] }
+  const adquirido = d.estado === 'REALIZADO' || d.estado === 'VALIDADA'
+  return { series: adquirido ? await seriesDeEjemplo(d.modalidad) : [] }
 }
 
 export function guardarInforme(texto: TextoInforme): Promise<VistaInforme> {

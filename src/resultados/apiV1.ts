@@ -118,6 +118,8 @@ async function deEvidenciaImagen(e: EvidenciaImgEstudioV1): Promise<EstudioResul
     observaciones: null,
     hallazgos: detalle?.hallazgos ?? e.hallazgos ?? null,
     conclusion: detalle?.conclusion ?? e.conclusion ?? null,
+    motivoNoRealizado: e.motivoNoRealizado ?? null,
+    modalidad: e.estudio.modalidad ?? null,
   }
 }
 
@@ -240,11 +242,43 @@ async function deResumenImagen(r: ResumenImgV1): Promise<{ folio: string; estudi
       observaciones: null,
       hallazgos: detalle?.hallazgos ?? null,
       conclusion: r.conclusion,
+      modalidad: r.estudio.modalidad ?? null,
     },
   }
 }
 
 /** Los avisos de las dos áreas, como una sola bandeja. */
+/** Texto del aviso en «Resultados nuevos» según su tipo. */
+/** Motivo del catálogo de maya-main en palabras (agrupa como el backend: reactivos e insumos, descompuesto y mantenimiento). */
+const MOTIVO_LAB: Record<string, string> = {
+  SIN_INSUMOS: 'Sin reactivos o insumos',
+  EQUIPO_DESCOMPUESTO: 'Equipo descompuesto o en mantenimiento',
+  OTRO_EQUIPO: 'Otro',
+  NO_CUMPLIO_INDICACIONES: 'No cumplió indicaciones (ayuno o preparación)',
+  NO_EN_CONDICIONES: 'No llegó en condiciones (p. ej. enfermo)',
+  OTRO_PACIENTE: 'Otro',
+}
+
+/**
+ * «Paciente: No cumplió indicaciones…» del evento «no procede» de laboratorio, como en imagen (revisión del 06/12: el
+ * aviso al médico no decía el motivo). Con «Otro», las observaciones.
+ */
+export function motivoEventoLab(
+  evento: { tipo: string; motivo: string; observaciones?: string | null } | null | undefined,
+): string | null {
+  if (!evento) return null
+  const quien = evento.tipo === 'PACIENTE' ? 'Paciente' : 'Equipo médico'
+  const motivo = MOTIVO_LAB[evento.motivo] ?? evento.motivo
+  const detalle = motivo === 'Otro' && evento.observaciones ? evento.observaciones : motivo
+  return `${quien}: ${detalle}`
+}
+
+export function textoAviso(tipo: string, estudio: string, listo: string, motivo?: string | null): string {
+  if (tipo === 'NO_PROCEDE') return `No procede: ${estudio}${motivo ? ` (${motivo})` : ''}`
+  if (tipo === 'SIN_HORARIO') return `Sin horario disponible: ${estudio}`
+  return `${listo}: ${estudio}`
+}
+
 export async function avisos(): Promise<Aviso[]> {
   const [lab, imagen] = await Promise.all([
     api.get<PaginaAvisosLabV1>('/api/v1/avisos-laboratorio?tamano=100'),
@@ -257,7 +291,7 @@ export async function avisos(): Promise<Aviso[]> {
       paciente: a.paciente.nombre,
       expediente: a.paciente.numeroExpediente,
       ordenId: a.ordenId,
-      texto: a.tipo === 'NO_PROCEDE' ? `No procede: ${a.estudio.nombre}` : `Resultado listo: ${a.estudio.nombre}`,
+      texto: textoAviso(a.tipo, a.estudio.nombre, 'Resultado listo', motivoEventoLab(a.evento)),
       creadoEn: a.fecha,
     })),
     ...(imagen.contenido ?? []).map((a) => ({
@@ -266,7 +300,7 @@ export async function avisos(): Promise<Aviso[]> {
       paciente: a.paciente.nombre,
       expediente: a.paciente.numeroExpediente,
       ordenId: a.ordenId,
-      texto: `Informe listo: ${a.estudio.nombre}`,
+      texto: textoAviso(a.tipo, a.estudio.nombre, 'Informe listo', a.motivo),
       creadoEn: a.fecha,
     })),
   ]

@@ -111,7 +111,7 @@ describe('Gabinete (Módulo 3 · imagenología)', () => {
     expect(screen.getByRole('row', { name: /Lucía Herrera/ })).toHaveTextContent('Realizado · por interpretar')
 
     await u.click(within(maria).getByRole('button', { name: 'Confirmar llegada' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('María Fernanda Ruiz Salgado llegó al gabinete (sala US-1).')
+    expect(await screen.findByRole('status')).toHaveTextContent('María Fernanda Ruiz Salgado llegó a imagenología (sala US-1).')
     const [, init] = api.mock.calls.find(([url]) => url === '/api/gabinete/ordenes/1/llegada')!
     expect(cuerpo(init)).toEqual({ aunqueDuplicado: false })
   })
@@ -138,12 +138,37 @@ describe('Gabinete (Módulo 3 · imagenología)', () => {
     expect(cuerpo(init)).toEqual({ aunqueDuplicado: true })
   })
 
-  it('recepción pone una sala fuera de servicio', async () => {
-    const api = simularApi({
+  it('la recepción solo consulta las salas: ve el estado y el motivo, sin botones', async () => {
+    simularApi({
       'GET /api/auth/sesion': { status: 200, cuerpo: { ...SESION, rol: 'RECEPCION_GABINETE' } },
       'GET /api/gabinete/salas': {
         status: 200,
-        cuerpo: [{ id: 1, clave: 'US-1', modalidad: 'US', modalidadNombre: 'Ultrasonido', equipo: 'Philips EPIQ 7', estado: 'DISPONIBLE', estudiosHoy: 3 }],
+        cuerpo: [
+          { id: 1, clave: 'US-1', modalidad: 'US', modalidadNombre: 'Ultrasonido', equipo: 'Philips EPIQ 7', estado: 'FUERA_DE_SERVICIO', estudiosHoy: 3,
+            fija: false, motivo: 'MANTENIMIENTO', observaciones: 'Cambio de transductor', desde: '2026-12-06T15:00:00Z' },
+          { id: 2, clave: 'RX-2', modalidad: 'RX', modalidadNombre: 'Rayos X', equipo: 'Rayos X 2', estado: 'DISPONIBLE', estudiosHoy: 1, fija: true },
+        ],
+      },
+    })
+    renderConRutas([{ path: '/', element: <PaginaSalas /> }])
+
+    const us1 = await screen.findByRole('row', { name: /US-1/ })
+    expect(us1).toHaveTextContent('Fuera de servicio')
+    expect(us1).toHaveTextContent('En mantenimiento')
+    expect(us1).toHaveTextContent('Cambio de transductor')
+    expect(screen.getByRole('row', { name: /RX-2/ })).toHaveTextContent('Fija: nunca queda fuera de servicio')
+    expect(screen.queryByRole('button', { name: /fuera de servicio|disponible/i })).not.toBeInTheDocument()
+  })
+
+  it('el especialista pone una sala fuera de servicio con su motivo; la fija no se puede', async () => {
+    const api = simularApi({
+      'GET /api/auth/sesion': { status: 200, cuerpo: { ...SESION, rol: 'ESPECIALISTA_IMAGEN' } },
+      'GET /api/gabinete/salas': {
+        status: 200,
+        cuerpo: [
+          { id: 1, clave: 'US-1', modalidad: 'US', modalidadNombre: 'Ultrasonido', equipo: 'Philips EPIQ 7', estado: 'DISPONIBLE', estudiosHoy: 3, fija: false },
+          { id: 2, clave: 'RX-2', modalidad: 'RX', modalidadNombre: 'Rayos X', equipo: 'Rayos X 2', estado: 'DISPONIBLE', estudiosHoy: 1, fija: true },
+        ],
       },
       'PUT /api/gabinete/salas/1': {
         status: 200,
@@ -153,15 +178,54 @@ describe('Gabinete (Módulo 3 · imagenología)', () => {
     renderConRutas([{ path: '/', element: <PaginaSalas /> }])
     const u = userEvent.setup()
 
-    expect(await screen.findByRole('row', { name: /US-1/ })).toHaveTextContent('Philips EPIQ 7')
-    await u.click(await screen.findByRole('switch', { name: 'US-1 disponible' }))
+    const rx2 = await screen.findByRole('row', { name: /RX-2/ })
+    expect(within(rx2).queryByRole('button')).not.toBeInTheDocument()
+    expect(rx2).toHaveTextContent('Fija')
+    await u.click(within(screen.getByRole('row', { name: /US-1/ })).getByRole('button', { name: 'Poner fuera de servicio' }))
+    const panel = screen.getByRole('group', { name: 'Poner US-1 fuera de servicio' })
+    await u.click(within(panel).getByRole('button', { name: 'Confirmar' }))
+    expect(within(panel).getByText('Elige el motivo.')).toBeInTheDocument()
+    await u.selectOptions(within(panel).getByLabelText('Motivo *'), 'OTRO')
+    await u.click(within(panel).getByRole('button', { name: 'Confirmar' }))
+    expect(within(panel).getByText('Escribe la razón en las observaciones.')).toBeInTheDocument()
+    await u.type(within(panel).getByLabelText(/^Observaciones/), 'Se fue la luz')
+    await u.click(within(panel).getByRole('button', { name: 'Confirmar' }))
 
     const [, init] = await vi.waitFor(() => {
       const llamada = api.mock.calls.find(([url]) => url === '/api/gabinete/salas/1')
       if (!llamada) throw new Error('sin llamada')
       return llamada
     })
-    expect(cuerpo(init)).toEqual({ estado: 'FUERA_DE_SERVICIO' })
+    expect(cuerpo(init)).toEqual({ estado: 'FUERA_DE_SERVICIO', motivo: 'OTRO', observaciones: 'Se fue la luz' })
+  })
+
+  it('un estudio que no ha llegado dice «Programado · no ha llegado» y el buscador filtra la agenda', async () => {
+    simularApi({
+      'GET /api/gabinete/agenda': {
+        status: 200,
+        cuerpo: {
+          fecha: '2026-12-01',
+          modalidades: ['US', 'RX', 'TC'],
+          pendientes: 0,
+          filas: [
+            fila({ ordenId: 1, estado: 'POR_LLEGAR', paciente: 'Daniel Martínez Flores', expediente: '000622' }),
+            fila({ ordenId: 2, estado: 'VALIDADA', paciente: 'Rebeca Soto Pérez', expediente: '000219' }),
+          ],
+        },
+      },
+    })
+    renderConRutas([{ path: '/', element: <PaginaAgendaEspecialista /> }])
+    const u = userEvent.setup()
+
+    // Antes decía «Realizado · informado» aunque el paciente ni siquiera había llegado (revisión del 07/12).
+    const daniel = await screen.findByRole('row', { name: /Daniel Martínez/ })
+    expect(daniel).toHaveTextContent('Programado · no ha llegado')
+    expect(within(daniel).queryByRole('button')).not.toBeInTheDocument()
+
+    await u.type(screen.getByLabelText('Buscar por nombre, expediente o folio'), '000622')
+    await u.click(screen.getByRole('button', { name: 'Buscar' }))
+    expect(screen.getByRole('row', { name: /Daniel Martínez/ })).toBeInTheDocument()
+    expect(screen.queryByRole('row', { name: /Rebeca Soto/ })).not.toBeInTheDocument()
   })
 
   it('el especialista confirma la llegada a la sala, marca el estudio realizado y lo interpreta', async () => {
@@ -188,16 +252,16 @@ describe('Gabinete (Módulo 3 · imagenología)', () => {
     renderConRutas([{ path: '/', element: <PaginaAgendaEspecialista /> }])
     const u = userEvent.setup()
 
-    expect(await screen.findByRole('heading', { name: 'Confirmar llegada a gabinete' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Confirmar llegada a imagenología' })).toBeInTheDocument()
     expect(await screen.findByText('Estudios de hoy · 1 pendientes de llegada')).toBeInTheDocument()
     const lucia = screen.getByRole('row', { name: /Lucía Herrera/ })
     expect(lucia).toHaveTextContent('Realizado · por interpretar')
     expect(within(lucia).getByRole('link', { name: 'Interpretar' })).toHaveAttribute('href', '/imagen/estudio?orden=3')
 
-    // Como el mockup: "Por llegar" con "Confirmar llegada", resaltada.
+    // Recepción ya la recibió: «Llegó · en espera» con «Confirmar llegada», resaltada (revisión del 07/12).
     const maria = screen.getByRole('row', { name: /María F\. Ruiz Salgado/ })
     expect(maria).toHaveTextContent('US-1')
-    expect(maria).toHaveTextContent('Por llegar')
+    expect(maria).toHaveTextContent('Llegó · en espera')
     expect(maria).toHaveClass('fila--destacada')
     await u.click(within(maria).getByRole('button', { name: 'Confirmar llegada' }))
     expect(await screen.findByRole('status')).toHaveTextContent('María Fernanda Ruiz Salgado entró a la sala US-1.')
@@ -236,13 +300,15 @@ describe('Gabinete (Módulo 3 · imagenología)', () => {
 
     const panel = screen.getByRole('region', { name: 'No procede estudio' })
     const equipo = within(panel).getByRole('region', { name: 'Equipo médico' })
+    // El panel se abre debajo de la tabla: la pantalla baja hasta él y el cursor queda en el motivo (revisión del 06/12).
+    expect(within(equipo).getByLabelText('Motivo')).toHaveFocus()
     await u.selectOptions(within(equipo).getByLabelText('Motivo'), 'Sin insumos (p. ej. no hay placas)')
     const fecha = within(equipo).getByLabelText('Tiempo estimado para reprogramar')
     await u.clear(fecha)
     await u.type(fecha, '2099-12-15')
     await u.click(within(equipo).getByRole('button', { name: 'Validar y firmar evento' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('la orden quedó "Por programar"')
+    expect(await screen.findByRole('status')).toHaveTextContent('regresó al médico para una nueva solicitud')
     expect(screen.queryByRole('region', { name: 'No procede estudio' })).not.toBeInTheDocument()
     const [, init] = api.mock.calls.find(([url]) => url === '/api/gabinete/ordenes/1/no-procede')!
     expect(JSON.parse(init!.body as string)).toEqual({ causa: 'EQUIPO', motivo: 'Sin insumos (p. ej. no hay placas)', fecha: '2099-12-15' })
@@ -307,7 +373,7 @@ describe('Gabinete (Módulo 3 · imagenología)', () => {
     await u.type(screen.getByLabelText('Hallazgos'), 'Hígado con aumento de ecogenicidad.')
     expect(localStorage.getItem('maya:borrador:informe-imagen-1')).toContain('Hígado con aumento de ecogenicidad.')
 
-    await u.type(screen.getByLabelText('Conclusión'), 'Esteatosis hepática leve.')
+    await u.type(screen.getByLabelText('Interpretación'), 'Esteatosis hepática leve.')
     await u.click(screen.getByRole('button', { name: 'Firmar informe' }))
     expect(await screen.findByText(/Firmado por Dr\. Raúl Ibarra/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Firmar informe' })).not.toBeInTheDocument()

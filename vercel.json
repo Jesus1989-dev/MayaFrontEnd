@@ -6,7 +6,7 @@
   "rewrites": [
     { "source": "/portal", "destination": "/paciente.html" },
     { "source": "/portal/:ruta*", "destination": "/paciente.html" },
-    { "source": "/api/:ruta*", "destination": "https://throwing-discs-companion-plumbing.trycloudflare.com/api/:ruta*" },
+    { "source": "/api/:ruta*", "destination": "https://maya-main-api-7a0w.onrender.com/api/:ruta*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
