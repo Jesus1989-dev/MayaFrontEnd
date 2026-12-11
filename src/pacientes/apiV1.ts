@@ -84,6 +84,7 @@ export function dePaciente(p: PacienteV1): PacienteResumen {
     correo: p.correo,
     alergias: p.alergias ?? null,
     fotoArchivoId: p.tieneFoto ? `paciente:${p.id}` : null,
+    medicoSeguimientoId: p.medicoSeguimientoId ?? null,
   }
 }
 

@@ -25,7 +25,7 @@ vi.mock('../shared/api/cliente', () => ({
   },
 }))
 
-import { agenda, cambiarAFicha, citasDeHoy, reprogramar } from './apiV1'
+import { agenda, cambiarAFicha, citasDeHoy, crear, reprogramar, tipoAutomatico } from './apiV1'
 import type { VistaCita } from './api'
 
 beforeEach(() => {
@@ -55,14 +55,37 @@ describe('agenda según el tipo de cita', () => {
   })
 })
 
+describe('tipo automático por especialidad (revisión de Angie del 10/12)', () => {
+  it('con médico lo decide maya-main según la especialidad', async () => {
+    respuestas.set('/api/v1/pacientes/1/tipo-cita', { tipo: 'SUBSECUENTE', especialidad: 'Medicina familiar' })
+    expect(await tipoAutomatico(1, 2)).toBe('SUBSECUENTE')
+    expect(pedidos).toContain('/api/v1/pacientes/1/tipo-cita?medicoId=2')
+  })
+
+  it('sin médico se guía por el médico de seguimiento', async () => {
+    respuestas.set('/api/v1/pacientes/1', { id: 1, medicoSeguimientoId: null })
+    expect(await tipoAutomatico(1)).toBe('PRIMERA_VEZ')
+    expect(pedidos).toEqual(['/api/v1/pacientes/1'])
+  })
+
+  it('al agendar en «Automático» manda el tipo que le toca con ese médico', async () => {
+    respuestas.set('/api/v1/pacientes/1/tipo-cita', { tipo: 'SUBSECUENTE', especialidad: 'Medicina familiar' })
+    await crear({ pacienteId: 1, medicoId: 2, fecha: '2026-12-08', hora: '11:00', motivo: 'Dolor', tipo: null })
+    expect(enviados[0].cuerpo).toMatchObject({ tipo: 'SUBSECUENTE', medicoId: 2 })
+  })
+})
+
 describe('citas de hoy', () => {
-  const cita = (id: number, estado: string) => ({
+  const cita = (id: number, estado: string, notaFirmada = false) => ({
     id, pacienteId: id, pacienteNombre: `Paciente ${id}`, numeroExpediente: '1', medicoId: 2, medicoNombre: 'Dr. Demo',
     inicio: '2026-12-08T17:00:00Z', fin: '2026-12-08T17:20:00Z', tipo: 'PRIMERA_VEZ', motivo: 'Dolor', estado,
+    notaFirmada,
   })
 
   it('la llegada con somatometría ya registrada pasa a «En consulta» y la que no, sigue en espera', async () => {
-    respuestas.set('/api/v1/citas/hoy', [cita(1, 'LLEGO'), cita(2, 'LLEGO'), cita(3, 'PROGRAMADA'), cita(4, 'CANCELADA')])
+    respuestas.set('/api/v1/citas/hoy', [
+      cita(1, 'LLEGO'), cita(2, 'LLEGO'), cita(3, 'PROGRAMADA'), cita(4, 'CANCELADA'), cita(5, 'LLEGO', true),
+    ])
     respuestas.set('/api/v1/somatometria/registradas', { citaIds: [2] })
     const citas = await citasDeHoy()
     expect(pedidos).toContain('/api/v1/somatometria/registradas?citaId=1&citaId=2')
@@ -70,6 +93,7 @@ describe('citas de hoy', () => {
       [1, 'LLEGO'],
       [2, 'EN_CONSULTA'],
       [3, 'PROGRAMADA'],
+      [5, 'ATENDIDA'],
     ])
   })
 

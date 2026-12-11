@@ -73,6 +73,7 @@ export function deCitaDelDia(c: CitaV1): CitaDelDia {
     tipo: v.tipo,
     motivo: v.motivo,
     estado: v.estado,
+    notaFirmada: c.notaFirmada ?? false,
   }
 }
 
@@ -109,14 +110,22 @@ export async function agenda(medicoId: number, fecha: string, tipo?: TipoCita): 
   }
 }
 
-/** Tipo «automático», como en maya-main: subsecuente si el paciente ya tiene médico de seguimiento. */
-export async function tipoAutomatico(pacienteId: number): Promise<TipoCita> {
+/**
+ * Tipo «automático». Con médico, lo decide maya-main por especialidad (revisión de Angie del 10/12): subsecuente si el
+ * paciente ya fue atendido en la especialidad del médico. Sin médico («Todos»), subsecuente si ya tiene médico de
+ * seguimiento.
+ */
+export async function tipoAutomatico(pacienteId: number, medicoId?: number | null): Promise<TipoCita> {
+  if (medicoId) {
+    const sugerido = await api.get<{ tipo: TipoCita }>(`/api/v1/pacientes/${pacienteId}/tipo-cita?medicoId=${medicoId}`)
+    return sugerido.tipo
+  }
   const paciente = await api.get<PacienteV1>(`/api/v1/pacientes/${pacienteId}`)
   return paciente.medicoSeguimientoId ? 'SUBSECUENTE' : 'PRIMERA_VEZ'
 }
 
 export async function crear(s: SolicitudCita): Promise<VistaCita> {
-  const tipo = s.tipo || (await tipoAutomatico(s.pacienteId))
+  const tipo = s.tipo || (await tipoAutomatico(s.pacienteId, s.medicoId))
   try {
     return deCita(
       await api.post<CitaV1>('/api/v1/citas', {
@@ -147,12 +156,14 @@ function adaptarError(e: unknown): unknown {
 /**
  * Citas de hoy sin las canceladas ni las reprogramadas (su nueva cita ya es otra), como el backend actual. maya-main no
  * tiene el estado «En consulta»: la llegada con somatometría ya registrada pasa a ese estado, igual que en el backend
- * actual, para que no siga en espera de signos ni diga «Sin somatometría» (revisión de la recepción del 06/12).
+ * actual, para que no siga en espera de signos ni diga «Sin somatometría» (revisión de la recepción del 06/12). Una
+ * cita con nota firmada queda como «Atendida»: ya no se le captura somatometría.
  */
 export async function citasDeHoy(): Promise<CitaDelDia[]> {
   const citas = (await api.get<CitaV1[]>('/api/v1/citas/hoy'))
     .filter((c) => c.estado !== 'CANCELADA' && c.estado !== 'REPROGRAMADA')
     .map(deCitaDelDia)
+    .map((c): CitaDelDia => (c.notaFirmada ? { ...c, estado: 'ATENDIDA' } : c))
   const llegadas = citas.filter((c) => c.estado === 'LLEGO').map((c) => c.id)
   if (llegadas.length === 0) return citas
   // El backend acepta hasta 200 citas por consulta: con más llegadas en el día, se pregunta por grupos.

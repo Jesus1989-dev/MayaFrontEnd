@@ -102,6 +102,25 @@ describe('Usuarios y accesos (mockup 15)', () => {
     expect(screen.queryByRole('button', { name: 'Desbloquear' })).not.toBeInTheDocument()
     expect(screen.queryByRole('form', { name: 'Nuevo usuario' })).not.toBeInTheDocument()
   })
+
+  it('busca y limpia en la lista de usuarios', async () => {
+    simularApi({
+      'GET /api/auth/sesion': { status: 200, cuerpo: SESION },
+      'GET /api/admin/usuarios': { status: 200, cuerpo: [LOPEZ, persona({})] },
+    })
+    renderConRutas([{ path: '/', element: <PaginaUsuarios /> }])
+    const u = userEvent.setup()
+    const buscar = await screen.findByRole('search')
+
+    expect(await screen.findByText('Ana Torres')).toBeInTheDocument()
+    await u.type(within(buscar).getByLabelText('Buscar por nombre, correo o usuario'), 'Patricia')
+    await u.click(within(buscar).getByRole('button', { name: 'Buscar' }))
+    expect(screen.getByText('Dra. Patricia López')).toBeInTheDocument()
+    expect(screen.queryByText('Ana Torres')).not.toBeInTheDocument()
+
+    await u.click(within(buscar).getByRole('button', { name: 'Limpiar' }))
+    expect(screen.getByText('Ana Torres')).toBeInTheDocument()
+  })
 })
 
 describe('Alta de personal por perfil (mockup 16)', () => {
@@ -139,7 +158,9 @@ describe('Alta de personal por perfil (mockup 16)', () => {
     await u.click(darDeAlta)
 
     expect(await screen.findByText('Esta cédula ya está registrada con otro usuario.')).toBeInTheDocument()
-    const enviado = JSON.parse(api.mock.calls.find(([url]) => url === '/api/admin/usuarios')![1]!.body as string)
+    const enviado = JSON.parse(
+      api.mock.calls.find(([url, init]) => url === '/api/admin/usuarios' && init?.method === 'POST')![1]!.body as string,
+    )
     expect(enviado).toMatchObject({ rol: 'MEDICO', cedulaProfesional: '1234567', especialidad: 'Medicina interna', duracionCitaMin: 30 })
   })
 
@@ -154,6 +175,32 @@ describe('Alta de personal por perfil (mockup 16)', () => {
     expect(screen.getByLabelText(/^Área/)).toBeInTheDocument()
     expect(screen.getByLabelText('Turno')).toBeInTheDocument()
     expect(screen.queryByLabelText(/^Cédula profesional/)).not.toBeInTheDocument()
+  })
+
+  it('para Recepción deja elegir los médicos cuyo consultorio atiende', async () => {
+    const api = simularApi({
+      'GET /api/auth/sesion': { status: 200, cuerpo: SESION },
+      'GET /api/admin/usuarios': {
+        status: 200,
+        cuerpo: [persona({ id: 2, usuario: 'elena', nombre: 'Dra. Elena Campos Ibarra', rol: 'MEDICO', rolEtiqueta: 'Médico' })],
+      },
+      'POST /api/admin/usuarios': { status: 200, cuerpo: persona({ id: 9, nombre: 'Recepción Nueva' }) },
+    })
+    renderConRutas([{ path: '/', element: <PaginaAltaPersonal /> }])
+    const u = userEvent.setup()
+
+    await u.click(screen.getByRole('button', { name: 'Recepción' }))
+    await u.type(screen.getByLabelText(/^Nombre completo/), 'Recepción Nueva')
+    await u.type(screen.getByLabelText(/^CURP/), 'RECN900101MDFXXX01')
+    await u.type(screen.getByLabelText(/^Correo institucional/), 'recepcion@hospital.mx')
+    await u.type(screen.getByLabelText(/^Área/), 'Consulta externa')
+    await u.click(await screen.findByLabelText('Dra. Elena Campos Ibarra'))
+    await u.click(screen.getByRole('button', { name: 'Dar de alta' }))
+
+    const enviado = JSON.parse(
+      api.mock.calls.find(([url, init]) => url === '/api/admin/usuarios' && init?.method === 'POST')![1]!.body as string,
+    )
+    expect(enviado.medicoIds).toEqual([2])
   })
 })
 
@@ -198,6 +245,25 @@ describe('Baja de personal (mockup 17)', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('quedó programada para el 31/12/2026')
     const baja = JSON.parse(api.mock.calls.find(([url]) => url === '/api/admin/usuarios/2/baja')![1]!.body as string)
     expect(baja).toMatchObject({ motivo: 'Término de contrato', reasignarA: 5, avisarPacientes: true })
+  })
+
+  it('busca y limpia en bajas de personal', async () => {
+    simularApi({
+      'GET /api/auth/sesion': { status: 200, cuerpo: SESION },
+      'GET /api/admin/usuarios': { status: 200, cuerpo: [LOPEZ, SALAS] },
+    })
+    renderConRutas([{ path: '/', element: <PaginaBajas /> }])
+    const u = userEvent.setup()
+    const buscar = await screen.findByRole('search')
+
+    expect(await screen.findByText('Jorge Salas')).toBeInTheDocument()
+    await u.type(within(buscar).getByLabelText(/Buscar por nombre, correo, rol o motivo/), 'Patricia')
+    await u.click(within(buscar).getByRole('button', { name: 'Buscar' }))
+    expect(screen.getByText('Dra. Patricia López')).toBeInTheDocument()
+    expect(screen.queryByText('Jorge Salas')).not.toBeInTheDocument()
+
+    await u.click(within(buscar).getByRole('button', { name: 'Limpiar' }))
+    expect(screen.getByText('Jorge Salas')).toBeInTheDocument()
   })
 
   it('no deja dar de baja a quien tiene notas sin firmar', async () => {

@@ -688,12 +688,10 @@
   }
 }
 
-.gineco__titulo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-weight: 600;
+/* Gineco-obstétricos obligatorios dentro del desplegable: el desplegable ya pone el borde. */
+.desplegable__cuerpo > .gineco__cuerpo {
+  padding: 0;
+  border: 0;
 }
 
 .notas-previas {

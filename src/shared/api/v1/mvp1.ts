@@ -810,7 +810,7 @@ export interface paths {
         put?: never;
         /**
          * Agendar cita
-         * @description Crea una cita ligada al expediente. El mismo médico no puede tener dos citas a la misma hora: ante un choque responde 409 con `horariosSugeridos` del mismo día. El tipo es `PRIMERA_VEZ` o `SUBSECUENTE`. Roles permitidos: RECEPCION.
+         * @description Crea una cita ligada al expediente. El mismo médico no puede tener dos citas a la misma hora: ante un choque responde 409 con `horariosSugeridos` del mismo día. Tampoco se agenda dos veces al mismo paciente: si ya tiene una cita programada a partir de ahora, responde 409 con `urn:maya:error:paciente-con-cita` y los datos de esa cita; hay que cancelarla o reprogramarla. El tipo es `PRIMERA_VEZ` o `SUBSECUENTE`; la primera vez cuenta por especialidad: si el paciente ya llegó a una cita con un médico de la misma especialidad, una cita `PRIMERA_VEZ` responde 409 con `urn:maya:error:primera-vez-repetida` (revisión de Angie del 10/12). Roles permitidos: RECEPCION.
          */
         post: operations["crearCita"];
         delete?: never;
@@ -834,6 +834,29 @@ export interface paths {
          * @description Citas programadas del paciente de hoy en adelante, de la más próxima a la más lejana (reunión con el cliente del 04/12: lo de hoy es una ficha y lo futuro una cita; si el paciente llega hoy con una cita futura, la recepción la cambia a ficha reprogramándola a hoy). El médico solo ve las suyas; la recepción, las de la institución. Un paciente de otra institución responde 404. Queda en la bitácora. Roles permitidos: MEDICO, RECEPCION.
          */
         get: operations["listarCitasProximasDePaciente"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pacientes/{id}/tipo-cita": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Tipo de cita que le toca al paciente con un médico
+         * @description `SUBSECUENTE` si el paciente ya llegó a una cita con un médico de la misma especialidad que `medicoId`; si no, `PRIMERA_VEZ` (la primera vez cuenta por especialidad; revisión de Angie del 10/12). Un médico sin especialidad cuenta como su propia área. Un paciente o médico de otra institución responde 404. Roles permitidos: RECEPCION.
+         */
+        get: operations["obtenerTipoCitaSugerido"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1478,7 +1501,7 @@ export interface components {
                 /** @description Padecimientos marcados con su casilla (08/12), cada uno con la explicación del médico. `OTRO` usa el detalle como nombre. */
                 padecimientos?: {
                     /** @enum {string} */
-                    padecimiento: "DIABETES" | "HIPERTENSION" | "CANCER" | "CARDIOPATIA" | "NEFROPATIA" | "OBESIDAD" | "TIROIDES" | "ASMA" | "NEUROLOGICA" | "MENTAL" | "OTRO";
+                    padecimiento: "DIABETES" | "HIPERTENSION" | "CANCER" | "CARDIOPATIA" | "NEFROPATIA" | "OBESIDAD" | "TIROIDES" | "ASMA" | "NEUROLOGICA" | "MENTAL" | "GENETICA" | "OTRO";
                     detalle?: string | null;
                 }[];
                 familiares?: {
@@ -1501,6 +1524,8 @@ export interface components {
                 notas?: string | null;
             };
             noPatologicos?: {
+                /** @description Hábitos higiénicos (campos mínimos NOM-004). */
+                higiene?: string | null;
                 tabaquismo?: string | null;
                 alcoholismo?: string | null;
                 actividadFisica?: string | null;
@@ -2122,6 +2147,13 @@ export interface components {
             tipo: components["schemas"]["TipoCita"];
             motivo?: string;
             estado: components["schemas"]["EstadoCita"];
+            /** @description Verdadero si la cita ya tiene nota firmada. Entonces no se captura somatometría y la cita se muestra como atendida. */
+            readonly notaFirmada?: boolean;
+        };
+        TipoCitaSugerido: {
+            tipo: components["schemas"]["TipoCita"];
+            /** @description Especialidad del médico con la que se decidió (null si el médico no tiene). */
+            especialidad?: string | null;
         };
         CitaAlta: {
             pacienteId: components["schemas"]["Id"];
@@ -3940,6 +3972,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Cita"][];
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            500: components["responses"]["ErrorServidor"];
+        };
+    };
+    obtenerTipoCitaSugerido: {
+        parameters: {
+            query: {
+                medicoId: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identificador del recurso. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tipo sugerido y la especialidad del médico. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TipoCitaSugerido"];
                 };
             };
             401: components["responses"]["NoAutenticado"];

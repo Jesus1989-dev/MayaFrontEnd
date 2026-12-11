@@ -26,6 +26,8 @@ export interface UsuarioPersonal {
   fechaBaja: string | null
   motivoBaja: string | null
   vigenciaHasta: string | null
+  /** Recepción/enfermería: médicos cuyo consultorio atiende (los ve en «Citas del consultorio»). */
+  medicoIds?: number[]
   /** Especialista de imagenología: modalidades que ve e interpreta (US, DX, CT); vacío, todas (solo maya-main). */
   modalidades?: Modalidad[]
 }
@@ -73,6 +75,8 @@ export interface Alta {
   vigenciaHasta?: string
   fechaAlta?: string
   modalidades?: Modalidad[]
+  /** Recepción/enfermería: médicos cuyo consultorio atiende. */
+  medicoIds?: number[]
 }
 
 export interface Impacto {
@@ -105,8 +109,8 @@ function useAccion<V>(fn: (v: V) => Promise<UsuarioPersonal>) {
 export const useCrearUsuario = () => useAccion((alta: Alta) => (esMayaMain() ? v1.crear(alta) : api.post<UsuarioPersonal>('/api/admin/usuarios', alta)))
 
 export const useCambiarRol = () =>
-  useAccion(({ id, rol, modalidades }: { id: number; rol: Rol; modalidades?: Modalidad[] }) =>
-    esMayaMain() ? v1.cambiarRol(id, rol, modalidades) : api.put<UsuarioPersonal>(`/api/admin/usuarios/${id}/rol`, { rol }),
+  useAccion(({ id, rol, modalidades, medicoIds }: { id: number; rol: Rol; modalidades?: Modalidad[]; medicoIds?: number[] }) =>
+    esMayaMain() ? v1.cambiarRol(id, rol, modalidades, medicoIds) : api.put<UsuarioPersonal>(`/api/admin/usuarios/${id}/rol`, { rol }),
   )
 
 export const useDesbloquear = () =>

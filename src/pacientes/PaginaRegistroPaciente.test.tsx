@@ -60,7 +60,7 @@ async function llenarAdulta(u: UserEvent, curp = 'RUSM880314MDFZLR05') {
   await u.type(campo(/^CURP/), curp)
   await u.tab()
   await u.selectOptions(campo(/^Estado civil/), 'CASADO')
-  await u.selectOptions(await screen.findByLabelText(/^Entidad de nacimiento/), 'Ciudad de México')
+  await u.selectOptions(await screen.findByLabelText(/^Entidad federativa/), 'Ciudad de México')
   await u.type(campo(/^Correo electrónico/), 'maria.ruiz@correo.com')
   await u.type(campo(/^Calle/), 'Av. Insurgentes Sur')
   await u.type(campo(/^Número exterior/), '1605')
@@ -86,7 +86,38 @@ describe('PaginaRegistroPaciente (pantalla 02)', () => {
 
     expect(campo(/^Fecha de nacimiento/)).toHaveValue('1988-03-14')
     expect(campo(/^Sexo/)).toHaveValue('MUJER')
+    expect(campo(/^Entidad federativa/)).toHaveValue('Ciudad de México')
     expect((campo(/^Edad/) as HTMLInputElement).value).toMatch(/^\d+ años \(se calcula sola\)$/)
+  })
+
+  it('al completar la CURP se llenan fecha, sexo y entidad sin salir del campo', async () => {
+    simularApi({ ...BASE, 'GET /api/pacientes?q=RUSM880314MDFZLR05': { status: 200, cuerpo: [] } })
+    mostrar()
+    const u = userEvent.setup()
+
+    await u.type(campo(/^CURP/), 'RUSM880314MDFZLR05')
+
+    await vi.waitFor(() => expect(campo(/^Entidad federativa/)).toHaveValue('Ciudad de México'))
+    expect(campo(/^Sexo/)).toHaveValue('MUJER')
+  })
+
+  it('si el catálogo de entidades llega después de la CURP, la entidad se aplica al llegar', async () => {
+    const real = simularApi({ ...BASE, 'GET /api/pacientes?q=RUSM880314MDFZLR05': { status: 200, cuerpo: [] } })
+    let soltar: () => void = () => {}
+    const espera = new Promise<void>((r) => (soltar = r))
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (String(url).includes('/catalogos/entidades')) await espera
+      return real(url, init)
+    })
+    mostrar()
+    const u = userEvent.setup()
+
+    await u.type(campo(/^CURP/), 'RUSM880314MDFZLR05')
+    await u.tab()
+    expect(campo(/^Sexo/)).toHaveValue('MUJER')
+    soltar()
+
+    await vi.waitFor(() => expect(campo(/^Entidad federativa/)).toHaveValue('Ciudad de México'))
   })
 
   it('una CURP mal escrita se marca sin consultar al servidor', async () => {

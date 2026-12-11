@@ -16,6 +16,7 @@ export const PADECIMIENTOS: { valor: Padecimiento; etiqueta: string }[] = [
   { valor: 'ASMA', etiqueta: 'Asma o alergias' },
   { valor: 'NEUROLOGICA', etiqueta: 'Epilepsia o enfermedad neurológica' },
   { valor: 'MENTAL', etiqueta: 'Enfermedad mental' },
+  { valor: 'GENETICA', etiqueta: 'Enfermedad genética o congénita' },
   { valor: 'OTRO', etiqueta: 'Otro' },
 ]
 
@@ -30,6 +31,7 @@ export const PATOLOGICOS = [
 ] as const
 
 export const NO_PATOLOGICOS = [
+  { campo: 'higiene', etiqueta: 'Hábitos higiénicos' },
   { campo: 'tabaquismo', etiqueta: 'Tabaquismo' },
   { campo: 'alcoholismo', etiqueta: 'Alcohol' },
   { campo: 'actividadFisica', etiqueta: 'Actividad física' },

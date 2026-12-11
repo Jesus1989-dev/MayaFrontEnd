@@ -121,10 +121,10 @@ export function useAgendas(medicoIds: number[], fecha: string, tipo?: TipoCita) 
 }
 
 /** Tipo que tendría una cita «automática» del paciente (maya-main): subsecuente si ya tiene médico de seguimiento. */
-export function useTipoAutomatico(pacienteId: number | null) {
+export function useTipoAutomatico(pacienteId: number | null, medicoId: number | null = null) {
   return useQuery({
-    queryKey: ['tipo-automatico', pacienteId ?? 0],
-    queryFn: () => v1.tipoAutomatico(pacienteId!),
+    queryKey: ['tipo-automatico', pacienteId ?? 0, medicoId ?? 0],
+    queryFn: () => v1.tipoAutomatico(pacienteId!, medicoId),
     enabled: pacienteId !== null && esMayaMain(),
   })
 }
@@ -143,7 +143,10 @@ export function useAgendarCita() {
   return useMutation({
     mutationFn: (solicitud: SolicitudCita) =>
       esMayaMain() ? v1.crear(solicitud) : api.post<VistaCita>('/api/citas', solicitud),
-    onSuccess: (cita) => queryClient.invalidateQueries({ queryKey: ['agenda', cita.medicoId, cita.fecha] }),
+    onSuccess: (cita) => {
+      void queryClient.invalidateQueries({ queryKey: ['agenda', cita.medicoId, cita.fecha] })
+      void queryClient.invalidateQueries({ queryKey: ['citas-proximas', cita.pacienteId] })
+    },
   })
 }
 

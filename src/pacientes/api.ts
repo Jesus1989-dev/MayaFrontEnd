@@ -39,6 +39,8 @@ export interface PacienteResumen {
   correo: string | null
   alergias?: string | null
   fotoArchivoId?: string | null
+  /** maya-main: médico que lleva su seguimiento; define la cita subsecuente y el médico por defecto. */
+  medicoSeguimientoId?: number | null
 }
 
 export interface TutorSolicitud {

@@ -47,7 +47,7 @@ const MENSAJE_SIN_ANTECEDENTES =
  * cliente del 04/12).
  */
 const tituloNota = (tipo: ContextoConsulta['cita']['tipo']) =>
-  tipo === 'PRIMERA_VEZ' ? 'Historia clínica · Primera vez (SOAP)' : 'Consulta subsecuente (SOAP)'
+  tipo === 'PRIMERA_VEZ' ? 'Historia clínica · Primera vez (SOAP)' : 'Nota de evolución (SOAP)'
 
 function fechaCorta(iso: string) {
   const d = new Date(iso)
@@ -542,7 +542,7 @@ function ListaParaConsulta() {
                   </td>
                   <td className="tabla__acciones">
                     <button type="button" className="boton boton--secundario" onClick={() => setParametros({ cita: String(c.id) })}>
-                      Iniciar consulta
+                      {c.estado === 'EN_CONSULTA' ? 'Continuar consulta' : 'Iniciar consulta'}
                     </button>
                   </td>
                 </tr>
@@ -563,7 +563,7 @@ function PreguntaSomatometria({ citaId, alContinuar }: { citaId: number; alConti
   const id = useId()
   return (
     <section className="tarjeta pregunta-somatometria" role="alertdialog" aria-labelledby={id}>
-      <h2 id={id}>El paciente no tiene somatometría</h2>
+      <h2 id={id}>No se ha realizado la somatometría</h2>
       <p>Nadie ha tomado sus signos vitales en esta cita. ¿Vas a tomar la somatometría antes de la consulta?</p>
       <div className="nota__acciones">
         <Link className="boton boton--primario" to={`/medico/somatometria?cita=${citaId}`}>

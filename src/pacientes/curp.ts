@@ -42,6 +42,56 @@ export function datosDeCurp(texto: string): { fechaNacimiento: string; sexo: Sex
   return { fechaNacimiento: fechaIso(curp)!, sexo: SEXO_POR_LETRA[curp[10]] }
 }
 
+/**
+ * Nombres con que cada clave RENAPO (posiciones 12-13 de la CURP) aparece en el catálogo de entidades. Se incluyen
+ * los nombres de maya-main y los del backend viejo, porque difieren en Coahuila, México, Michoacán y Veracruz.
+ */
+const ENTIDADES_POR_CLAVE: Record<string, string[]> = {
+  AS: ['Aguascalientes'],
+  BC: ['Baja California'],
+  BS: ['Baja California Sur'],
+  CC: ['Campeche'],
+  CL: ['Coahuila de Zaragoza', 'Coahuila'],
+  CM: ['Colima'],
+  CS: ['Chiapas'],
+  CH: ['Chihuahua'],
+  DF: ['Ciudad de México'],
+  DG: ['Durango'],
+  GT: ['Guanajuato'],
+  GR: ['Guerrero'],
+  HG: ['Hidalgo'],
+  JC: ['Jalisco'],
+  MC: ['México', 'Estado de México'],
+  MN: ['Michoacán de Ocampo', 'Michoacán'],
+  MS: ['Morelos'],
+  NT: ['Nayarit'],
+  NL: ['Nuevo León'],
+  OC: ['Oaxaca'],
+  PL: ['Puebla'],
+  QT: ['Querétaro'],
+  QR: ['Quintana Roo'],
+  SP: ['San Luis Potosí'],
+  SL: ['Sinaloa'],
+  SR: ['Sonora'],
+  TC: ['Tabasco'],
+  TS: ['Tamaulipas'],
+  TL: ['Tlaxcala'],
+  VZ: ['Veracruz de Ignacio de la Llave', 'Veracruz'],
+  YN: ['Yucatán'],
+  ZS: ['Zacatecas'],
+  NE: ['Nacido en el extranjero'],
+}
+
+/**
+ * Entidad de nacimiento que propone la CURP, como nombre del catálogo cargado. Si el catálogo aún no llegó, regresa
+ * el nombre oficial para que el selector lo tome cuando se llene.
+ */
+export function entidadDeCurp(texto: string, catalogo: readonly string[]): string | null {
+  if (!esCurpValida(texto)) return null
+  const nombres = ENTIDADES_POR_CLAVE[normalizarCurp(texto).slice(11, 13)] ?? []
+  return nombres.find((nombre) => catalogo.includes(nombre)) ?? (catalogo.length === 0 ? nombres[0] : null)
+}
+
 /** Años cumplidos a la fecha `hoy`. Null si la fecha falta, es inválida o es futura. */
 export function calcularEdad(fechaIsoNacimiento: string, hoy: Date = new Date()): number | null {
   const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fechaIsoNacimiento)

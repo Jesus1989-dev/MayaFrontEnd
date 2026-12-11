@@ -4,7 +4,7 @@ import { useSesion } from '../auth/sesion'
 import { hoyIso } from '../auditoria/api'
 import { ApiError } from '../shared/api/cliente'
 import type { Rol } from '../shared/layout/menus'
-import { PERFILES, etiquetaRol, useCrearUsuario, type Alta, type Modalidad, type UsuarioPersonal } from './api'
+import { PERFILES, etiquetaRol, useCrearUsuario, useUsuarios, type Alta, type Modalidad, type UsuarioPersonal } from './api'
 import { CasillasModalidades } from './CasillasModalidades'
 import { esMayaMain } from '../shared/api/backend'
 import '../enfermeria/enfermeria.css'
@@ -23,11 +23,15 @@ const NOTA_PERFIL: Partial<Record<Rol, string>> = {
 export function PaginaAltaPersonal() {
   const sesion = useSesion()
   const crear = useCrearUsuario()
+  const personal = useUsuarios()
   const navegar = useNavigate()
   const [rol, setRol] = useState<Rol>('MEDICO')
   const [d, setD] = useState<Datos>({ fechaAlta: hoyIso(), duracionCitaMin: '30', turno: 'Matutino' })
   const [creado, setCreado] = useState<UsuarioPersonal | null>(null)
   const [modalidades, setModalidades] = useState<Modalidad[]>([])
+  const [medicoIds, setMedicoIds] = useState<number[]>([])
+
+  const medicos = (personal.data ?? []).filter((u) => u.rol === 'MEDICO' && u.estado === 'ACTIVO')
 
   const errores = crear.error instanceof ApiError ? crear.error.errores : []
   const errorDe = (campo: string) => errores.find((e) => e.campo === campo)?.mensaje
@@ -105,11 +109,13 @@ export function PaginaAltaPersonal() {
         modalidades: rol === 'ESPECIALISTA_IMAGEN' ? modalidades : undefined,
       })
     }
+    if (rol === 'RECEPCION' || rol === 'ENFERMERIA') alta.medicoIds = medicoIds
     crear.mutate(alta, {
       onSuccess: (u) => {
         setCreado(u)
         setD({ fechaAlta: hoyIso(), duracionCitaMin: '30', turno: 'Matutino' })
         setModalidades([])
+        setMedicoIds([])
       },
     })
   }
@@ -188,8 +194,33 @@ export function PaginaAltaPersonal() {
             <>
               {campo('area', 'Área', { obligatorio: true, ayuda: 'Ej. Consulta externa' })}
               {campo('turno', 'Turno', { control: select('turno', ['Matutino', 'Vespertino', 'Nocturno', 'Mixto']) })}
-              {campo('agendas', 'Agendas que gestiona', { ayuda: 'Ej. Medicina interna y familiar' })}
             </>
+          )}
+          {(rol === 'RECEPCION' || rol === 'ENFERMERIA') && (
+            <div className="campo administracion__ancho">
+              <span className="campo__etiqueta">Médicos cuyo consultorio atiende</span>
+              <p className="administracion__nota">
+                Verá sus citas en «Citas del consultorio» y podrá confirmar la llegada. Sin ninguno, será recepción general.
+              </p>
+              {medicos.length === 0 ? (
+                <p className="campo__error">Aún no hay médicos activos. Cree primero el perfil del médico.</p>
+              ) : (
+                <div className="administracion__medicos">
+                  {medicos.map((m) => (
+                    <label key={m.id} className="administracion__medico">
+                      <input
+                        type="checkbox"
+                        checked={medicoIds.includes(m.id)}
+                        onChange={(e) =>
+                          setMedicoIds(e.target.checked ? [...medicoIds, m.id] : medicoIds.filter((id) => id !== m.id))
+                        }
+                      />
+                      {m.nombre}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
           {rol !== 'MEDICO' && rol !== 'RECEPCION' && (
             <>

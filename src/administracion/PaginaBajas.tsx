@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useSesion } from '../auth/sesion'
 import { ApiError } from '../shared/api/cliente'
 import { EstadoError } from '../shared/errores/EstadoError'
+import { BarraBusqueda } from '../shared/formulario/BarraBusqueda'
+import { normalizarBusqueda } from '../shared/texto'
 import {
   useDarDeBaja,
   useImpactoBaja,
@@ -36,10 +38,18 @@ export function PaginaBajas() {
   const reactivar = useReactivar()
   const [baja, setBaja] = useState<UsuarioPersonal | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
+  const [filtro, setFiltro] = useState('')
 
   if (usuarios.isError) {
     return <EstadoError codigo={usuarios.error instanceof ApiError ? usuarios.error.codigo : 'ERROR_INTERNO'} />
   }
+
+  const buscado = normalizarBusqueda(filtro)
+  const visibles = (usuarios.data ?? []).filter(
+    (u) =>
+      buscado === '' ||
+      normalizarBusqueda(`${u.nombre} ${u.correo} ${u.rolEtiqueta} ${u.motivoBaja ?? ''}`).includes(buscado),
+  )
 
   return (
     <div className="administracion">
@@ -50,6 +60,13 @@ export function PaginaBajas() {
           La baja desactiva el acceso; nunca borra al usuario. Sus notas, firmas y bitácora se conservan.
         </p>
       </header>
+      <div className="administracion__buscar">
+        <BarraBusqueda
+          etiqueta="Buscar por nombre, correo, rol o motivo"
+          placeholder="Ej. Patricia, patricia@hospital.mx o Médico"
+          alBuscar={setFiltro}
+        />
+      </div>
       {mensaje && (
         <p className="aviso-exito" role="status">
           {mensaje}
@@ -79,7 +96,7 @@ export function PaginaBajas() {
                 </tr>
               </thead>
               <tbody>
-                {usuarios.data.map((u) => (
+                {visibles.map((u) => (
                   <tr key={u.id}>
                     <td>
                       <p className="tabla__principal">{u.nombre}</p>
@@ -114,9 +131,16 @@ export function PaginaBajas() {
                         </button>
                       )}
                     </td>
-                  </tr>
-                ))}
-              </tbody>
+                    </tr>
+                  ))}
+                  {visibles.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="tarjeta__vacio">
+                        Ningún usuario coincide con «{filtro}».
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
             </table>
           </div>
         )}

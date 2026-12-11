@@ -346,6 +346,24 @@
   grid-column: 1 / -1;
 }
 
+.administracion__medicos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 6px;
+}
+
+.administracion__buscar {
+  margin-bottom: 12px;
+}
+
+.administracion__medico {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
 .modalidades--compacta {
   flex-direction: column;
   gap: 2px;

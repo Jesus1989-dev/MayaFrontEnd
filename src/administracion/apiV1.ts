@@ -94,8 +94,7 @@ async function perfil(alta: Alta): Promise<AltaV1['perfil']> {
     }
   }
   if (alta.rol === 'RECEPCION' || alta.rol === 'ENFERMERIA') {
-    // El formulario no elige médicos: se ligan después (las agendas que gestiona quedan como área si no hay otra).
-    return { medicoIds: [], turno: alta.turno, area: alta.area ?? alta.agendas }
+    return { medicoIds: alta.medicoIds ?? [], turno: alta.turno, area: alta.area ?? alta.agendas }
   }
   return {
     cedulaProfesional: alta.cedulaProfesional,
@@ -151,6 +150,7 @@ export function deUsuario(p: PersonalV1, lista: EspecialidadV1[]): UsuarioPerson
     fechaBaja: p.fechaBaja ?? null,
     motivoBaja: null,
     vigenciaHasta: perfilV1 && 'vigenciaAccesoHasta' in perfilV1 ? (perfilV1.vigenciaAccesoHasta ?? null) : null,
+    medicoIds: perfilV1 && 'medicoIds' in perfilV1 ? (perfilV1.medicoIds ?? []) : undefined,
     modalidades: perfilV1 && 'modalidades' in perfilV1 ? (perfilV1.modalidades ?? []) : [],
   }
 }
@@ -176,7 +176,7 @@ export async function crear(alta: Alta): Promise<UsuarioPersonal> {
  * Cambio de rol: maya-main reemplaza datos y perfil completos. Se conserva el perfil si es del mismo tipo; si no, va
  * uno vacío del rol nuevo (un médico nuevo necesita cédula y especialidad: lo rechaza con 400 y su motivo).
  */
-export async function cambiarRol(id: number, rol: Rol, modalidades?: Modalidad[]): Promise<UsuarioPersonal> {
+export async function cambiarRol(id: number, rol: Rol, modalidades?: Modalidad[], medicoIds?: number[]): Promise<UsuarioPersonal> {
   const actual = await api.get<PersonalV1>(`/api/v1/personal/${id}`)
   const nuevo = rolV1(rol)
   const mismoTipo = (r: RolV1) => (r === 'MEDICO' ? 'M' : r === 'RECEPCION' || r === 'ENFERMERIA' ? 'R' : 'O')
@@ -188,9 +188,15 @@ export async function cambiarRol(id: number, rol: Rol, modalidades?: Modalidad[]
         : mismoTipo(nuevo) === 'O'
           ? {}
           : (actual.perfil as AltaV1['perfil'])
+  // Recepción/enfermería: el formulario puede cambiar los médicos cuyo consultorio atiende.
+  const medicosActuales = (perfilNuevo as { medicoIds?: number[] }).medicoIds ?? []
+  const conMedicos: AltaV1['perfil'] =
+    mismoTipo(nuevo) === 'R'
+      ? ({ ...(perfilNuevo as unknown as object), medicoIds: medicoIds ?? medicosActuales } as AltaV1['perfil'])
+      : perfilNuevo
   // Especialista de imagenología: sus modalidades van en el perfil; en los demás roles el backend las ignora.
   const perfilFinal: AltaV1['perfil'] =
-    nuevo === 'RADIOLOGO' && modalidades !== undefined ? { ...(perfilNuevo as object), modalidades } : perfilNuevo
+    nuevo === 'RADIOLOGO' && modalidades !== undefined ? { ...(conMedicos as object), modalidades } : conMedicos
   const cuerpo: AltaV1 = {
     nombres: actual.nombres,
     primerApellido: actual.primerApellido,

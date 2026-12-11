@@ -35,9 +35,9 @@ describe('PaginaCitasMedico (médico · mis citas de hoy)', () => {
     mostrar()
 
     expect(await screen.findByText('Fichas de hoy · 2 listos para consulta')).toBeInTheDocument()
-    expect(within(fila('María Fernanda')).getByRole('button', { name: 'Iniciar consulta' })).toBeInTheDocument()
+    expect(within(fila('María Fernanda')).getByRole('button', { name: 'Continuar consulta' })).toBeInTheDocument()
     expect(within(fila('Lucía Herrera')).getByRole('button', { name: 'Iniciar consulta' })).toBeInTheDocument()
-    expect(fila('Lucía Herrera')).toHaveTextContent('Sin somatometría')
+    expect(fila('Lucía Herrera')).toHaveTextContent('No se ha realizado la somatometría')
     expect(within(fila('Pedro Castillo')).getByRole('button', { name: 'Ver nota' })).toBeInTheDocument()
     expect(within(fila('José Ramírez')).queryByRole('button')).not.toBeInTheDocument()
   })
@@ -47,7 +47,7 @@ describe('PaginaCitasMedico (médico · mis citas de hoy)', () => {
     const router = mostrar()
     const u = userEvent.setup()
 
-    await u.click(within(await screen.findByRole('row', { name: /María Fernanda/ })).getByRole('button', { name: 'Iniciar consulta' }))
+    await u.click(within(await screen.findByRole('row', { name: /María Fernanda/ })).getByRole('button', { name: 'Continuar consulta' }))
 
     expect(await screen.findByText('consulta en curso')).toBeInTheDocument()
     expect(router.state.location.search).toBe('?cita=6')

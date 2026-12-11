@@ -55,7 +55,7 @@ export function PaginaCitasMedico() {
                   <td>{c.motivo}</td>
                   <td>
                     <InsigniaCita estado={c.estado} />
-                    {c.estado === 'LLEGO' && <span className="tabla__secundario">Sin somatometría</span>}
+                    {c.estado === 'LLEGO' && <span className="tabla__secundario">No se ha realizado la somatometría</span>}
                   </td>
                   <td className="tabla__acciones">
                     {(c.estado === 'LLEGO' || c.estado === 'EN_CONSULTA') && (
@@ -64,7 +64,7 @@ export function PaginaCitasMedico() {
                         className={c.id === siguiente ? 'boton boton--primario' : 'boton boton--secundario'}
                         onClick={() => abrir(c.id)}
                       >
-                        Iniciar consulta
+                        {c.estado === 'EN_CONSULTA' ? 'Continuar consulta' : 'Iniciar consulta'}
                       </button>
                     )}
                     {c.estado === 'ATENDIDA' && (

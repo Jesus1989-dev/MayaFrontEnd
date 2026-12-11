@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcularEdad, datosDeCurp, esCurpValida } from './curp'
+import { calcularEdad, datosDeCurp, entidadDeCurp, esCurpValida } from './curp'
 
 describe('CURP', () => {
   it('acepta CURPs válidas sin importar mayúsculas ni espacios', () => {
@@ -20,6 +20,13 @@ describe('CURP', () => {
     expect(datosDeCurp('PECJ900712HDFRRN08')).toEqual({ fechaNacimiento: '1990-07-12', sexo: 'HOMBRE' })
     expect(datosDeCurp('GOLA150301MDFMPNA0')?.fechaNacimiento).toBe('2015-03-01')
     expect(datosDeCurp('invalida')).toBeNull()
+  })
+
+  it('propone la entidad de nacimiento según la clave de la CURP', () => {
+    expect(entidadDeCurp('RUSM880314MDFZLR05', ['Ciudad de México', 'Jalisco'])).toBe('Ciudad de México')
+    expect(entidadDeCurp('RUSM880314MDFZLR05', [])).toBe('Ciudad de México')
+    expect(entidadDeCurp('RUSM880314MDFZLR05', ['Jalisco'])).toBeNull()
+    expect(entidadDeCurp('invalida', [])).toBeNull()
   })
 })
 

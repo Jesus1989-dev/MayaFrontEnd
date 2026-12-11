@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useBuscarCie } from '../consulta/api'
 import { useSearchParams } from 'react-router'
 import { ApiError } from '../shared/api/cliente'
@@ -215,8 +215,11 @@ export function PaginaAgenda() {
   const medicos = useMedicos()
   const agendar = useAgendarCita()
 
-  const [especialidad, setEspecialidad] = useState(TODAS)
+  /** Especialidad elegida a mano; null = se toma la del médico que se está mostrando. */
+  const [especialidadManual, setEspecialidadManual] = useState<string | null>(null)
   const [medicoElegido, setMedicoElegido] = useState<number | null>(null)
+  /** Paciente para el que la recepción ya eligió médico o especialidad a mano (deja de proponerse el seguimiento). */
+  const [eleccionPacienteId, setEleccionPacienteId] = useState<number | null>(null)
   const [fecha, setFecha] = useState(hoy)
   /** Mientras la recepción no elija el día a mano, la agenda puede saltar sola al día siguiente. */
   const [fechaAutomatica, setFechaAutomatica] = useState(true)
@@ -225,6 +228,7 @@ export function PaginaAgenda() {
   const [pacienteElegido, setPacienteElegido] = useState<PacienteResumen | null>(null)
   const desdeUrl = usePaciente(pacienteElegido ? null : idDesdeUrl)
   const paciente = pacienteElegido ?? desdeUrl.data ?? null
+  const proximasDelPaciente = useProximasCitas(paciente?.id ?? null)
 
   const [hora, setHora] = useState('')
   const [tipo, setTipo] = useState<TipoCita | ''>('')
@@ -239,22 +243,51 @@ export function PaginaAgenda() {
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [conflicto, setConflicto] = useState<Conflicto | null>(null)
   const [confirmacion, setConfirmacion] = useState<string | null>(null)
+  /** Candado de doble envío: aunque el botón se deshabilita al estar pendiente, Enter puede reenviar el formulario. */
+  const enviando = useRef(false)
 
   const lista = medicos.data ?? []
+  // Las subsecuentes son normalmente con el médico de seguimiento: se propone, pero el menú superior lo puede cambiar.
+  const medicoDeSeguimiento = paciente?.medicoSeguimientoId
+    ? lista.find((m) => m.id === paciente.medicoSeguimientoId)
+    : undefined
+  const proponeSeguimiento = !!paciente && !!medicoDeSeguimiento && eleccionPacienteId !== paciente.id
+  const medicoElegidoEfectivo = proponeSeguimiento ? (medicoDeSeguimiento?.id ?? null) : medicoElegido
+  const medicoBase =
+    lista.find((m) => m.id === medicoElegidoEfectivo) ??
+    (medicoElegidoEfectivo === null ? lista[0] : undefined)
+  const especialidadEfectiva = proponeSeguimiento
+    ? (medicoDeSeguimiento?.especialidad ?? TODAS)
+    : (especialidadManual ?? medicoBase?.especialidad ?? TODAS)
   const especialidades = [...new Set(lista.map((m) => m.especialidad).filter((e): e is string => !!e))]
-  const filtrados = especialidad === TODAS ? lista : lista.filter((m) => m.especialidad === especialidad)
-  const todos = medicoElegido === TODOS_MEDICOS
+  const filtrados = especialidadEfectiva === TODAS ? lista : lista.filter((m) => m.especialidad === especialidadEfectiva)
+  const todos = medicoElegidoEfectivo === TODOS_MEDICOS
   const [deTodos, setDeTodos] = useState<HorarioDeMedico | null>(null)
-  const medico = todos ? (deTodos?.medico ?? null) : (filtrados.find((m) => m.id === medicoElegido) ?? filtrados[0] ?? null)
+  const medico = todos
+    ? (deTodos?.medico ?? null)
+    : (filtrados.find((m) => m.id === medicoElegidoEfectivo) ?? filtrados[0] ?? null)
 
   // La duración de los horarios sale del tipo de cita (reunión del 04/12): el elegido o, en «Automático», el que le
   // toca al paciente (subsecuente si ya tiene médico de seguimiento); sin paciente, primera vez.
-  const automatico = useTipoAutomatico(tipo === '' && paciente ? paciente.id : null)
-  const tipoEfectivo: TipoCita = tipo || automatico.data || 'PRIMERA_VEZ'
+  // Se pide siempre con el médico elegido: además de «Automático», dice si «Primera vez» todavía aplica (la primera vez
+  // cuenta por especialidad; revisión de Angie del 10/12).
+  const automatico = useTipoAutomatico(paciente ? paciente.id : null, medico && !todos ? medico.id : null)
+  /** Ya fue atendido en la especialidad del médico: solo subsecuente. */
+  const soloSubsecuente = automatico.data === 'SUBSECUENTE' && !!medico && !todos
+  const tipoElegido: TipoCita | '' = soloSubsecuente && tipo === 'PRIMERA_VEZ' ? '' : tipo
+  const tipoEfectivo: TipoCita = tipoElegido || automatico.data || 'PRIMERA_VEZ'
   const agenda = useAgenda(todos ? null : (medico?.id ?? null), fecha, tipoEfectivo)
   const agendas = useAgendas(todos ? filtrados.map((m) => m.id) : [], fecha, tipoEfectivo)
   const horarios = agenda.data?.horarios ?? []
   const horaActual = horaActualSiEsHoy(fecha, hoy)
+  /** Cita programada que aún no ocurre: impide agendar otra del mismo paciente (revisión de Angie del 10/12). */
+  const horaAhora = horaActualSiEsHoy(hoy, hoy) ?? '23:59'
+  const citaProxima = (proximasDelPaciente.data ?? []).find(
+    (c) => c.fecha > hoy || (c.fecha === hoy && c.hora > horaAhora),
+  )
+  const textoCitaProxima = citaProxima
+    ? `Este paciente ya tiene una cita programada ${citaProxima.fecha === hoy ? 'hoy' : `el ${formatearFecha(citaProxima.fecha)}`} a las ${citaProxima.hora}. Cancélala o reprograma antes de agendar otra.`
+    : null
   const diaPasado = fecha < hoy
   /** Lo de hoy es una ficha; lo futuro, una cita (reunión con el cliente del 04/12). */
   const esFicha = fecha === hoy
@@ -302,6 +335,9 @@ export function PaginaAgenda() {
 
   const cambiarPaciente = () => {
     setPacienteElegido(null)
+    setMedicoElegido(null)
+    setEspecialidadManual(null)
+    setEleccionPacienteId(null)
     setParametros({}, { replace: true })
   }
 
@@ -316,8 +352,17 @@ export function PaginaAgenda() {
     setErrores(faltantes)
     if (!paciente || !medico || Object.keys(faltantes).length > 0) return
 
+    // Ya hay una cita programada: primero se cancela o se reprograma.
+    if (citaProxima) {
+      setErrores({ general: textoCitaProxima ?? 'El paciente ya tiene una cita programada.' })
+      return
+    }
+
+    // Evita dos altas de la misma cita por un doble clic/Enter rápido.
+    if (enviando.current) return
+    enviando.current = true
     agendar.mutate(
-      { pacienteId: paciente.id, medicoId: medico.id, fecha, hora, motivo: motivo.trim(), tipo: tipo || null },
+      { pacienteId: paciente.id, medicoId: medico.id, fecha, hora, motivo: motivo.trim(), tipo: tipoElegido || null },
       {
         onSuccess: (cita) => {
           const dia = cita.fecha === hoy ? '' : ` del ${formatearFecha(cita.fecha)}`
@@ -337,6 +382,9 @@ export function PaginaAgenda() {
           } else {
             setErrores({ general: error.message })
           }
+        },
+        onSettled: () => {
+          enviando.current = false
         },
       },
     )
@@ -359,10 +407,14 @@ export function PaginaAgenda() {
               id="medico"
               value={todos ? TODOS_MEDICOS : (medico?.id ?? '')}
               onChange={(e) => {
-                setMedicoElegido(Number(e.target.value))
+                const id = Number(e.target.value)
+                setMedicoElegido(id)
+                setEleccionPacienteId(paciente?.id ?? null)
                 setConflicto(null)
                 setDeTodos(null)
                 setHora('')
+                const elegido = lista.find((m) => m.id === id)
+                setEspecialidadManual(id === TODOS_MEDICOS ? TODAS : (elegido?.especialidad ?? null))
               }}
             >
               <option value={TODOS_MEDICOS}>Todos (sin médico familiar asignado)</option>
@@ -374,7 +426,14 @@ export function PaginaAgenda() {
             </select>
           </Campo>
           <Campo id="especialidad" etiqueta="Especialidad / Área">
-            <select id="especialidad" value={especialidad} onChange={(e) => setEspecialidad(e.target.value)}>
+            <select
+              id="especialidad"
+              value={especialidadEfectiva}
+              onChange={(e) => {
+                setEspecialidadManual(e.target.value)
+                setEleccionPacienteId(paciente?.id ?? null)
+              }}
+            >
               <option value={TODAS}>Todas</option>
               {especialidades.map((esp) => (
                 <option key={esp} value={esp}>
@@ -399,7 +458,7 @@ export function PaginaAgenda() {
           <p className="agenda__duracion">
             Horarios para {palabra} de <strong>{TIPOS_CITA[tipoEfectivo].toLowerCase()}</strong>:{' '}
             {agenda.data?.duracionMinutos ? `${agenda.data.duracionMinutos} min` : DURACION_TIPO[tipoEfectivo]} cada una
-            {tipo === '' && ' (automático según el paciente)'}.
+            {tipoElegido === '' && ' (automático según el paciente)'}.
           </p>
           {agenda.isPending && medico && !todos && <p className="cargando">Cargando agenda…</p>}
           {filtrados.length === 0 && medicos.isSuccess && <p>No hay médicos con esa especialidad.</p>}
@@ -442,6 +501,9 @@ export function PaginaAgenda() {
               <BuscadorPacientes
                 alSeleccionar={(p) => {
                   setPacienteElegido(p)
+                  setMedicoElegido(null)
+                  setEspecialidadManual(null)
+                  setEleccionPacienteId(null)
                   setErrores((e) => sinCampo(e, 'pacienteId'))
                 }}
               />
@@ -511,7 +573,8 @@ export function PaginaAgenda() {
           <Campo id="tipo" etiqueta="Tipo de cita">
             <select
               id="tipo"
-              value={tipo}
+              value={tipoElegido}
+              aria-describedby={soloSubsecuente ? 'tipo-ayuda' : undefined}
               onChange={(e) => {
                 // Otro tipo cambia la duración y los horarios: se vuelve a elegir la hora.
                 setTipo(e.target.value as TipoCita | '')
@@ -522,11 +585,17 @@ export function PaginaAgenda() {
             >
               <option value="">Automático (según su historial)</option>
               {Object.entries(TIPOS_CITA).map(([valor, texto]) => (
-                <option key={valor} value={valor}>
+                <option key={valor} value={valor} disabled={valor === 'PRIMERA_VEZ' && soloSubsecuente}>
                   {texto} ({DURACION_TIPO[valor as TipoCita]})
                 </option>
               ))}
             </select>
+            {soloSubsecuente && (
+              <p id="tipo-ayuda" className="agenda__ayuda">
+                Ya fue atendido en {medico?.especialidad ?? 'esta especialidad'}: la cita es subsecuente. La primera vez
+                solo aplica con otra especialidad.
+              </p>
+            )}
           </Campo>
 
           <Campo id="motivo" etiqueta="Motivo" error={errores.motivo}>
@@ -547,13 +616,22 @@ export function PaginaAgenda() {
           </Campo>
 
           {errores.general && <p className="campo__error">{errores.general}</p>}
+          {citaProxima && (
+            <p className="campo__error" role="status">
+              {textoCitaProxima}
+            </p>
+          )}
           {confirmacion && (
             <p className="agenda__confirmacion" role="status">
               {confirmacion}
             </p>
           )}
 
-          <button type="submit" className="boton boton--primario agenda__agendar" disabled={agendar.isPending}>
+          <button
+            type="submit"
+            className="boton boton--primario agenda__agendar"
+            disabled={agendar.isPending || !!citaProxima}
+          >
             {agendar.isPending ? 'Agendando…' : `Agendar ${palabra}`}
           </button>
         </form>

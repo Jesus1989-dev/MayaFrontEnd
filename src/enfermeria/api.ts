@@ -17,6 +17,8 @@ export interface CitaDelDia {
   tipo: TipoCita
   motivo: string
   estado: EstadoCita
+  /** La cita ya tiene nota firmada: no se captura somatometría y cuenta como atendida. */
+  notaFirmada?: boolean
 }
 
 export type Signo =

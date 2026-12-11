@@ -238,3 +238,10 @@
   color: var(--texto-tenue);
   font-size: 13px;
 }
+
+/* Por qué «Primera vez» está desactivada (la primera vez cuenta por especialidad). */
+.agenda__ayuda {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}

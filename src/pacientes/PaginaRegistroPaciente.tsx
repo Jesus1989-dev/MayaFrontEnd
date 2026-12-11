@@ -17,7 +17,7 @@ import {
   buscarPacientes,
   type PacienteResumen,
 } from './api'
-import { calcularEdad, datosDeCurp, formatearFecha, normalizarCurp } from './curp'
+import { calcularEdad, datosDeCurp, entidadDeCurp, formatearFecha, normalizarCurp } from './curp'
 import {
   aSolicitud,
   campoDelServidor,
@@ -121,9 +121,20 @@ export function PaginaRegistroPaciente() {
     if (datos.colonias.length === 1) setValue('domicilio.colonia', datos.colonias[0], { shouldValidate: true })
   }, [codigoPostal.data, setValue])
 
+  // Si la CURP se escribió antes de que llegara el catálogo de entidades (Render puede tardar al despertar), el selector
+  // aún no tenía opciones y la entidad propuesta no se veía: se vuelve a aplicar en cuanto llega el catálogo.
+  useEffect(() => {
+    const lista = entidades.data ?? []
+    const curp = formulario.getValues('curp')
+    if (lista.length === 0 || !datosDeCurp(curp)) return
+    const propuesta = entidadDeCurp(curp, lista)
+    const actual = formulario.getValues('entidadNacimiento')
+    if (propuesta && (!actual || actual === propuesta)) setValue('entidadNacimiento', propuesta, { shouldValidate: true })
+  }, [entidades.data, formulario, setValue])
+
   const irAgenda = (paciente: PacienteResumen) => navigate(`/recepcion/agenda?paciente=${paciente.id}`)
 
-  /** Al salir del campo CURP: completa fecha y sexo, y revisa si ya hay expediente. */
+  /** Al salir del campo CURP: completa fecha, sexo y entidad de nacimiento, y revisa si ya hay expediente. */
   const revisarCurp = async (texto: string) => {
     setDuplicado(null)
     const datos = datosDeCurp(texto)
@@ -131,6 +142,8 @@ export function PaginaRegistroPaciente() {
     setValue('curp', normalizarCurp(texto))
     setValue('fechaNacimiento', datos.fechaNacimiento, { shouldValidate: true })
     setValue('sexo', datos.sexo, { shouldValidate: true })
+    const entidad = entidadDeCurp(texto, entidades.data ?? [])
+    if (entidad) setValue('entidadNacimiento', entidad, { shouldValidate: true })
     const curp = normalizarCurp(texto)
     try {
       const encontrados = await queryClient.fetchQuery({
@@ -251,6 +264,10 @@ export function PaginaRegistroPaciente() {
                   className={duplicado ? 'entrada--ambar' : undefined}
                   aria-invalid={!!errors.curp}
                   {...register('curp', {
+                    // En cuanto la CURP está completa se proponen fecha, sexo y entidad (no hace falta salir del campo).
+                    onChange: (e) => {
+                      if (normalizarCurp(e.target.value).length === 18) void revisarCurp(e.target.value)
+                    },
                     onBlur: (e) => {
                       void formulario.trigger('curp')
                       void revisarCurp(e.target.value)
@@ -289,7 +306,7 @@ export function PaginaRegistroPaciente() {
                 <input id="ocupacion" {...register('ocupacion')} />
               </Campo>
 
-              <Campo id="entidadNacimiento" etiqueta="Entidad de nacimiento" obligatorio error={errors.entidadNacimiento?.message}>
+              <Campo id="entidadNacimiento" etiqueta="Entidad federativa" obligatorio error={errors.entidadNacimiento?.message}>
                 <select id="entidadNacimiento" aria-invalid={!!errors.entidadNacimiento} {...register('entidadNacimiento')}>
                   <option value="">Elige</option>
                   {listaEntidades.map((e) => (

@@ -4,6 +4,8 @@ import { useSesion } from '../auth/sesion'
 import { ApiError } from '../shared/api/cliente'
 import { EstadoError } from '../shared/errores/EstadoError'
 import { Campo } from '../shared/formulario/Campo'
+import { BarraBusqueda } from '../shared/formulario/BarraBusqueda'
+import { normalizarBusqueda } from '../shared/texto'
 import type { Rol } from '../shared/layout/menus'
 import {
   PERFILES,
@@ -56,13 +58,19 @@ export function PaginaUsuarios({ soloLectura = false }: { soloLectura?: boolean 
   const desbloquear = useDesbloquear()
   const reenviar = useReenviarEnlace()
   const cambiarRol = useCambiarRol()
-  const [editando, setEditando] = useState<{ id: number; rol: Rol; modalidades: Modalidad[] } | null>(null)
+  const [editando, setEditando] = useState<{ id: number; rol: Rol; modalidades: Modalidad[]; medicoIds: number[] } | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
+  const [filtro, setFiltro] = useState('')
 
   if (usuarios.isError) {
     return <EstadoError codigo={usuarios.error instanceof ApiError ? usuarios.error.codigo : 'ERROR_INTERNO'} />
   }
   const institucion = sesion.data?.institucion ?? ''
+  const medicos = (usuarios.data ?? []).filter((u) => u.rol === 'MEDICO' && u.estado === 'ACTIVO')
+  const buscado = normalizarBusqueda(filtro)
+  const visibles = (usuarios.data ?? []).filter(
+    (u) => buscado === '' || normalizarBusqueda(`${u.nombre} ${u.correo} ${u.usuario}`).includes(buscado),
+  )
   const error = [desbloquear, reenviar, cambiarRol].find((m) => m.isError)?.error
 
   return (
@@ -74,6 +82,13 @@ export function PaginaUsuarios({ soloLectura = false }: { soloLectura?: boolean 
           Cada alta, cambio de rol o desbloqueo queda en la bitácora con quién lo hizo.
         </p>
       </header>
+      <div className="administracion__buscar">
+        <BarraBusqueda
+          etiqueta="Buscar por nombre, correo o usuario"
+          placeholder="Ej. Elena, elena@hospital.mx o elena.campos"
+          alBuscar={setFiltro}
+        />
+      </div>
       {mensaje && (
         <p className="aviso-exito" role="status">
           {mensaje}
@@ -103,7 +118,7 @@ export function PaginaUsuarios({ soloLectura = false }: { soloLectura?: boolean 
                   </tr>
                 </thead>
                 <tbody>
-                  {usuarios.data.map((u) => (
+                  {visibles.map((u) => (
                     <tr key={u.id} className={u.estado === 'BLOQUEADA' ? 'fila--bloqueada' : undefined}>
                       <td>
                         <p className="tabla__principal">{u.nombre}</p>
@@ -133,6 +148,31 @@ export function PaginaUsuarios({ soloLectura = false }: { soloLectura?: boolean 
                             valor={editando.modalidades}
                             alCambiar={(m) => setEditando({ ...editando, modalidades: m })}
                           />
+                        )}
+                        {editando?.id === u.id && (editando.rol === 'RECEPCION' || editando.rol === 'ENFERMERIA') && esMayaMain() && (
+                          <div className="administracion__medicos">
+                            {medicos.length === 0 ? (
+                              <p className="tabla__secundario">No hay médicos activos.</p>
+                            ) : (
+                              medicos.map((m) => (
+                                <label key={m.id} className="administracion__medico">
+                                  <input
+                                    type="checkbox"
+                                    checked={editando.medicoIds.includes(m.id)}
+                                    onChange={(e) =>
+                                      setEditando({
+                                        ...editando,
+                                        medicoIds: e.target.checked
+                                          ? [...editando.medicoIds, m.id]
+                                          : editando.medicoIds.filter((id) => id !== m.id),
+                                      })
+                                    }
+                                  />
+                                  {m.nombre}
+                                </label>
+                              ))
+                            )}
+                          </div>
                         )}
                         {editando?.id !== u.id && u.rol === 'ESPECIALISTA_IMAGEN' && esMayaMain() && (
                           <p className="tabla__secundario">{textoModalidades(u.modalidades)}</p>
@@ -203,7 +243,7 @@ export function PaginaUsuarios({ soloLectura = false }: { soloLectura?: boolean 
                               type="button"
                               className="enlace"
                               aria-label={`Editar ${u.nombre}`}
-                              onClick={() => setEditando({ id: u.id, rol: u.rol, modalidades: u.modalidades ?? [] })}
+                              onClick={() => setEditando({ id: u.id, rol: u.rol, modalidades: u.modalidades ?? [], medicoIds: u.medicoIds ?? [] })}
                             >
                               Editar
                             </button>
@@ -212,6 +252,13 @@ export function PaginaUsuarios({ soloLectura = false }: { soloLectura?: boolean 
                       )}
                     </tr>
                   ))}
+                  {visibles.length === 0 && (
+                    <tr>
+                      <td colSpan={soloLectura ? 4 : 5} className="tarjeta__vacio">
+                        Ningún usuario coincide con «{filtro}».
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>

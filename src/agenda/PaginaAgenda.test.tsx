@@ -95,6 +95,19 @@ describe('PaginaAgenda (pantalla 03)', () => {
     expect(screen.getByLabelText('Día')).toHaveValue(HOY)
   })
 
+  it('propone el médico de seguimiento del paciente y muestra su especialidad', async () => {
+    simularApi({
+      ...BASE,
+      'GET /api/pacientes/482': { status: 200, cuerpo: { ...MARIA, medicoSeguimientoId: 2 } },
+    })
+    mostrar()
+
+    await waitFor(() => expect(screen.getByLabelText('Médico')).toHaveValue('2'))
+    expect(screen.getByLabelText('Especialidad / Área')).toHaveValue('Medicina familiar')
+    expect(within(screen.getByLabelText('Médico')).getByRole('option', { name: 'Dra. Elena López' }))
+      .toBeInTheDocument()
+  })
+
   it('la especialidad filtra la lista de médicos', async () => {
     simularApi(BASE)
     mostrar()
@@ -163,6 +176,29 @@ describe('PaginaAgenda (pantalla 03)', () => {
       motivo: 'Consulta de primera vez',
       tipo: null,
     })
+  })
+
+  it('un doble clic en «Agendar» manda una sola cita', async () => {
+    const api = simularApi({
+      ...BASE,
+      'POST /api/citas': {
+        status: 201,
+        cuerpo: { ...agenda().horarios[0].cita, id: 10, pacienteId: 482, paciente: MARIA.nombreCompleto, hora: '09:30', tipo: 'PRIMERA_VEZ' },
+      },
+    })
+    mostrar()
+    const u = userEvent.setup()
+
+    expect(await screen.findByText('María Fernanda Ruiz Salgado · Exp. 000482')).toBeInTheDocument()
+    await u.click(within(await agendaCargada()).getByRole('button', { name: '09:30 Disponible' }))
+    await u.type(screen.getByLabelText('Motivo'), 'Consulta de primera vez')
+
+    const boton = screen.getByRole('button', { name: 'Agendar ficha' })
+    boton.click()
+    boton.click()
+
+    await screen.findByRole('status')
+    expect(api.mock.calls.filter(([url]) => url === '/api/citas')).toHaveLength(1)
   })
 
   it('si el horario está ocupado ofrece los disponibles y se elige uno con un clic', async () => {
